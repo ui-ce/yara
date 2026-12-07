@@ -75,9 +75,9 @@ export const GRAPH_EXPLORER_TRANSLATIONS: TranslationDictionary = {
   },
 
   // Live metrics labels
-  'graphExplorer.metric.subsetSize': { fa: '|S|', en: '|S|' },
-  'graphExplorer.metric.volS': { fa: 'vol(S)', en: 'vol(S)' },
-  'graphExplorer.metric.volRest': { fa: 'vol(V\\S)', en: 'vol(V\\S)' },
+  'graphExplorer.metric.subsetSize': { fa: 'اندازه S', en: 'Subset |S|' },
+  'graphExplorer.metric.volS': { fa: 'حجم S', en: 'Subset Volume' },
+  'graphExplorer.metric.volRest': { fa: 'حجم بقیه', en: 'Rest Volume' },
   'graphExplorer.metric.cutWeight': { fa: 'وزن برش', en: 'Cut Weight' },
   'graphExplorer.metric.cutEdges': { fa: 'یال‌های برش', en: 'Cut Edges' },
   'graphExplorer.metric.conductance': { fa: 'رسانایی φ(S)', en: 'Conductance φ(S)' },
@@ -338,4 +338,23 @@ export const GRAPH_EXPLORER_TRANSLATIONS: TranslationDictionary = {
     fa: 'جنگل/درخت پوشای کمینه با {{mstEdges}} یال و مجموع وزن {{totalWeight}} آماده است.',
     en: 'Finished MST with {{mstEdges}} edges and total weight {{totalWeight}}.',
   },
+  // Focused algorithm titles
+    'graphExplorer.pageTitle.conductance': { fa: 'رسانایی گراف (Conductance)', en: 'Graph Conductance' },
+    'graphExplorer.pageTitle.bfs': { fa: 'کوتاه‌ترین مسیر گراف (BFS)', en: 'Graph BFS & Shortest Path' },
+    'graphExplorer.pageTitle.dijkstra': { fa: 'دایکسترا در کاوشگر گراف', en: 'Graph Dijkstra Tracer' },
+    'graphExplorer.pageTitle.dfs_cycle': { fa: 'تشخیص دور با DFS', en: 'DFS Cycle Detection' },
+    'graphExplorer.pageTitle.components': { fa: 'مؤلفه‌های همبندی گراف', en: 'Connected Components' },
+    'graphExplorer.pageTitle.prim': { fa: 'درخت پوشای کمینه پریم (Prim)', en: "Prim's MST" },
+    'graphExplorer.pageTitle.kruskal': { fa: 'درخت پوشای کمینه کروسکال (Kruskal)', en: "Kruskal's MST" },
+
+    // Active graph indicator & UI polish
+    'graphExplorer.activeGraph.title': { fa: 'گراف فعال', en: 'Active Graph' },
+    'graphExplorer.activeGraph.fileBadge': { fa: 'فایل آپلودی', en: 'Uploaded File' },
+    'graphExplorer.activeGraph.sampleBadge': { fa: 'نمونه آماده', en: 'Sample' },
+    'graphExplorer.activeGraph.directed': { fa: 'جهت‌دار', en: 'Directed' },
+    'graphExplorer.activeGraph.undirected': { fa: 'بی‌جهت', en: 'Undirected' },
+    'graphExplorer.activeGraph.nodesShort': { fa: 'راس', en: 'nodes' },
+    'graphExplorer.activeGraph.edgesShort': { fa: 'یال', en: 'edges' },
+    'graphExplorer.metrics.finalBadge': { fa: 'نتیجه نهایی', en: 'Final Result' },
+    'graphExplorer.relatedLabel': { fa: 'مرتبط:', en: 'Related:' },
 };

@@ -76,6 +76,11 @@ export const routes: Routes = [
   },
   {
     path: 'graph-explorer',
+    redirectTo: 'graph-explorer/conductance',
+    pathMatch: 'full',
+  },
+  {
+    path: 'graph-explorer/:algorithm',
     component: GraphExplorerPage,
   },
   {

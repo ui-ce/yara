@@ -45,6 +45,47 @@
             {{ 'graphExplorer.upload.button' | translate }}
           </label>
 
+          @if (activeGraphSource(); as src) {
+          <div class="algo-explorer-page__active-source">
+            <div class="algo-explorer-page__active-source-header">
+              <span class="text-label-small-regular algo-explorer-page__active-source-label">
+                {{ 'graphExplorer.activeGraph.title' | translate }}
+              </span>
+              <span
+                class="algo-explorer-page__source-badge text-label-small-regular"
+                [class.algo-explorer-page__source-badge--file]="src.type === 'file'"
+              >
+                {{
+                  (src.type === 'file'
+                    ? 'graphExplorer.activeGraph.fileBadge'
+                    : 'graphExplorer.activeGraph.sampleBadge') | translate
+                }}
+              </span>
+            </div>
+            <div
+              class="algo-explorer-page__active-source-name text-body-medium-emphasized"
+              [title]="activeGraphDisplayName()"
+            >
+              {{ activeGraphDisplayName() }}
+            </div>
+            @if (wasm.snapshot(); as snap) {
+            <div class="algo-explorer-page__active-source-meta text-label-small-regular">
+              <span>{{ snap.nodes.length }} {{ 'graphExplorer.activeGraph.nodesShort' | translate }}</span>
+              <span>·</span>
+              <span>{{ snap.edges.length }} {{ 'graphExplorer.activeGraph.edgesShort' | translate }}</span>
+              <span>·</span>
+              <span>
+                {{
+                  (snap.is_directed
+                    ? 'graphExplorer.activeGraph.directed'
+                    : 'graphExplorer.activeGraph.undirected') | translate
+                }}
+              </span>
+            </div>
+            }
+          </div>
+          }
+
           <label class="algo-explorer-page__checkbox-row text-body-medium">
             <input
               type="checkbox"
@@ -59,27 +100,42 @@
           <p class="text-label-medium-regular algo-explorer-page__drawer-label">
             {{ 'graphExplorer.samples.title' | translate }}
           </p>
-          <algo-button
-            variant="outline"
-            size="default"
-            [fullWidth]="true"
-            [text]="'graphExplorer.samples.communities' | translate"
-            (click)="loadSample('communities')"
-          />
-          <algo-button
-            variant="outline"
-            size="default"
-            [fullWidth]="true"
-            [text]="'graphExplorer.samples.weighted' | translate"
-            (click)="loadSample('weighted')"
-          />
-          <algo-button
-            variant="outline"
-            size="default"
-            [fullWidth]="true"
-            [text]="'graphExplorer.samples.disconnected' | translate"
-            (click)="loadSample('disconnected')"
-          />
+          <div
+            class="algo-explorer-page__sample-btn-wrap"
+            [class.algo-explorer-page__sample-btn-wrap--active]="activeSampleKind() === 'communities'"
+          >
+            <algo-button
+              variant="outline"
+              size="default"
+              [fullWidth]="true"
+              [text]="'graphExplorer.samples.communities' | translate"
+              (click)="loadSample('communities')"
+            />
+          </div>
+          <div
+            class="algo-explorer-page__sample-btn-wrap"
+            [class.algo-explorer-page__sample-btn-wrap--active]="activeSampleKind() === 'weighted'"
+          >
+            <algo-button
+              variant="outline"
+              size="default"
+              [fullWidth]="true"
+              [text]="'graphExplorer.samples.weighted' | translate"
+              (click)="loadSample('weighted')"
+            />
+          </div>
+          <div
+            class="algo-explorer-page__sample-btn-wrap"
+            [class.algo-explorer-page__sample-btn-wrap--active]="activeSampleKind() === 'disconnected'"
+          >
+            <algo-button
+              variant="outline"
+              size="default"
+              [fullWidth]="true"
+              [text]="'graphExplorer.samples.disconnected' | translate"
+              (click)="loadSample('disconnected')"
+            />
+          </div>
         </div>
 
         @if (wasm.error()) {
@@ -126,29 +182,31 @@
         <div class="algo-explorer-page__title-row">
           <div class="algo-explorer-page__title-group">
             <h1 class="algo-explorer-page__title text-title-large">
-              {{ 'graphExplorer.title' | translate }}
+              {{ pageTitle() }}
             </h1>
-            @if (lastComputeMs() !== null) {
-            <span class="algo-explorer-page__rust-badge text-label-small-regular">
-              Rust/Wasm · {{ lastComputeMs() | number: '1.2-2' }} ms
-            </span>
-            }
           </div>
 
-          <div class="algo-explorer-page__algo-tabs" role="tablist">
-            @for (opt of algorithmOptions(); track opt.id) {
-            <button
-              type="button"
-              role="tab"
-              class="algo-explorer-page__algo-tab text-label-medium-regular"
-              [attr.aria-selected]="activeAlgorithm() === opt.id"
-              [class.algo-explorer-page__algo-tab--active]="activeAlgorithm() === opt.id"
-              (click)="onSelectAlgorithm(opt.id)"
-            >
-              {{ opt.label }}
-            </button>
-            }
+          @if (relatedAlgorithms().length > 1) {
+          <div class="algo-explorer-page__related-switcher">
+            <span class="algo-explorer-page__related-label text-label-small-regular">
+              {{ 'graphExplorer.relatedLabel' | translate }}
+            </span>
+            <div class="algo-explorer-page__algo-tabs" role="tablist">
+              @for (opt of relatedAlgorithms(); track opt.id) {
+              <button
+                type="button"
+                role="tab"
+                class="algo-explorer-page__algo-tab text-label-medium-regular"
+                [attr.aria-selected]="activeAlgorithm() === opt.id"
+                [class.algo-explorer-page__algo-tab--active]="activeAlgorithm() === opt.id"
+                (click)="onSelectAlgorithm(opt.id)"
+              >
+                {{ opt.label }}
+              </button>
+              }
+            </div>
           </div>
+          }
         </div>
 
         <div class="algo-explorer-page__param-bar">
@@ -329,13 +387,27 @@
             </div>
 
             @if (activeMetrics().length > 0) {
-            <div class="algo-explorer-page__metrics-strip">
-              @for (m of activeMetrics(); track m.label) {
-              <div class="algo-explorer-page__metric-pill">
-                <span class="algo-explorer-page__metric-key text-label-small-regular">
-                  {{ m.label }}
-                </span>
-                <span class="algo-explorer-page__metric-val text-body-medium-emphasized">
+            <div
+              class="algo-explorer-page__metrics-strip"
+              [class.algo-explorer-page__metrics-strip--final]="isFinalStep()"
+            >
+              @for (m of activeMetrics(); track m.key) {
+              <div
+                class="algo-explorer-page__metric-card"
+                [class.algo-explorer-page__metric-card--primary]="m.isPrimary"
+                [class.algo-explorer-page__metric-card--final]="m.isPrimary && isFinalStep()"
+              >
+                <div class="algo-explorer-page__metric-top">
+                  <span class="algo-explorer-page__metric-key text-label-small-regular">
+                    {{ m.label }}
+                  </span>
+                  @if (m.isPrimary && isFinalStep()) {
+                  <span class="algo-explorer-page__final-tag text-label-small-regular">
+                    {{ 'graphExplorer.metrics.finalBadge' | translate }}
+                  </span>
+                  }
+                </div>
+                <span class="algo-explorer-page__metric-val text-title-small">
                   {{ m.value }}
                 </span>
               </div>
@@ -368,23 +440,31 @@
         </div>
 
         <div class="algo-explorer-page__controls-bar">
-          <algo-navigation-controls
-            [isPlaying]="isPlaying()"
-            (previous)="onPrevious()"
-            (playToggle)="onPlayToggle()"
-            (next)="onNext()"
-            (again)="onAgain()"
-          />
+          <div class="algo-explorer-page__controls-main">
+            <algo-navigation-controls
+              [isPlaying]="isPlaying()"
+              (previous)="onPrevious()"
+              (playToggle)="onPlayToggle()"
+              (next)="onNext()"
+              (again)="onAgain()"
+            />
 
-          @if (totalSteps() > 1) {
-          <input
-            type="range"
-            class="algo-explorer-page__scrubber"
-            [min]="0"
-            [max]="totalSteps() - 1"
-            [value]="currentStepIndex()"
-            (input)="onScrub($event)"
-          />
+            @if (totalSteps() > 1) {
+            <input
+              type="range"
+              class="algo-explorer-page__scrubber"
+              [min]="0"
+              [max]="totalSteps() - 1"
+              [value]="currentStepIndex()"
+              (input)="onScrub($event)"
+            />
+            }
+          </div>
+
+          @if (lastComputeMs() !== null) {
+          <span class="algo-explorer-page__rust-badge text-label-small-regular" dir="ltr">
+            Rust/Wasm · {{ lastComputeMs() | number: '1.2-2' }} ms
+          </span>
           }
         </div>
       </div>
