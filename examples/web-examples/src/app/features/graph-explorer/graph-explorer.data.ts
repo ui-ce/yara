@@ -51,16 +51,16 @@ export const ALGORITHM_PSEUDOCODE: Record<GraphExplorerAlgorithm, PseudocodeLine
       indentLevel: 0,
       tokens: [
         { text: 'function ', kind: 'keyword' },
-        { text: 'conductance(G, S):', kind: 'plain' },
+        { text: 'conductance(graph, subset):', kind: 'plain' },
       ],
     },
     {
       lineNumber: 2,
       indentLevel: 1,
       tokens: [
-        { text: 'volS = ', kind: 'plain' },
+        { text: 'subsetVol = ', kind: 'plain' },
         { text: '0', kind: 'number' },
-        { text: ', cut = ', kind: 'plain' },
+        { text: ', cutWeight = ', kind: 'plain' },
         { text: '0', kind: 'number' },
       ],
     },
@@ -69,9 +69,9 @@ export const ALGORITHM_PSEUDOCODE: Record<GraphExplorerAlgorithm, PseudocodeLine
       indentLevel: 1,
       tokens: [
         { text: 'for ', kind: 'keyword' },
-        { text: 'u ', kind: 'plain' },
+        { text: 'node ', kind: 'plain' },
         { text: 'in ', kind: 'keyword' },
-        { text: 'S:', kind: 'plain' },
+        { text: 'subset:', kind: 'plain' },
       ],
     },
     {
@@ -79,36 +79,36 @@ export const ALGORITHM_PSEUDOCODE: Record<GraphExplorerAlgorithm, PseudocodeLine
       indentLevel: 2,
       tokens: [
         { text: 'for ', kind: 'keyword' },
-        { text: '(v, w) ', kind: 'plain' },
+        { text: '(nbr, weight) ', kind: 'plain' },
         { text: 'in ', kind: 'keyword' },
-        { text: 'adj[u]:', kind: 'plain' },
+        { text: 'neighbors(node):', kind: 'plain' },
       ],
     },
     {
       lineNumber: 5,
       indentLevel: 3,
-      tokens: [{ text: 'volS += w', kind: 'plain' }],
+      tokens: [{ text: 'subsetVol += weight', kind: 'plain' }],
     },
     {
       lineNumber: 6,
       indentLevel: 3,
       tokens: [
         { text: 'if ', kind: 'keyword' },
-        { text: 'v not in S: ', kind: 'plain' },
-        { text: 'cut += w', kind: 'plain' },
+        { text: 'nbr not in subset: ', kind: 'plain' },
+        { text: 'cutWeight += weight', kind: 'plain' },
       ],
     },
     {
       lineNumber: 7,
       indentLevel: 1,
-      tokens: [{ text: 'minVol = min(volS, totalVol - volS)', kind: 'plain' }],
+      tokens: [{ text: 'minVol = min(subsetVol, totalVol - subsetVol)', kind: 'plain' }],
     },
     {
       lineNumber: 8,
       indentLevel: 1,
       tokens: [
         { text: 'return ', kind: 'keyword' },
-        { text: 'cut / minVol', kind: 'plain' },
+        { text: 'cutWeight / minVol', kind: 'plain' },
       ],
     },
   ],
@@ -118,7 +118,7 @@ export const ALGORITHM_PSEUDOCODE: Record<GraphExplorerAlgorithm, PseudocodeLine
       indentLevel: 0,
       tokens: [
         { text: 'function ', kind: 'keyword' },
-        { text: 'bfs(G, start, target):', kind: 'plain' },
+        { text: 'bfs(graph, start, target):', kind: 'plain' },
       ],
     },
     {
@@ -131,22 +131,22 @@ export const ALGORITHM_PSEUDOCODE: Record<GraphExplorerAlgorithm, PseudocodeLine
       indentLevel: 1,
       tokens: [
         { text: 'while ', kind: 'keyword' },
-        { text: 'queue not empty:', kind: 'plain' },
+        { text: 'queue is not empty:', kind: 'plain' },
       ],
     },
     {
       lineNumber: 4,
       indentLevel: 2,
-      tokens: [{ text: 'u = queue.popFront()', kind: 'plain' }],
+      tokens: [{ text: 'current = queue.popFront()', kind: 'plain' }],
     },
     {
       lineNumber: 5,
       indentLevel: 2,
       tokens: [
         { text: 'if ', kind: 'keyword' },
-        { text: 'u == target: ', kind: 'plain' },
+        { text: 'current == target: ', kind: 'plain' },
         { text: 'return ', kind: 'keyword' },
-        { text: 'reconstructPath(u)', kind: 'plain' },
+        { text: 'buildPath(current)', kind: 'plain' },
       ],
     },
     {
@@ -154,9 +154,9 @@ export const ALGORITHM_PSEUDOCODE: Record<GraphExplorerAlgorithm, PseudocodeLine
       indentLevel: 2,
       tokens: [
         { text: 'for ', kind: 'keyword' },
-        { text: 'v ', kind: 'plain' },
+        { text: 'nbr ', kind: 'plain' },
         { text: 'in ', kind: 'keyword' },
-        { text: 'adj[u]:', kind: 'plain' },
+        { text: 'neighbors(current):', kind: 'plain' },
       ],
     },
     {
@@ -164,13 +164,13 @@ export const ALGORITHM_PSEUDOCODE: Record<GraphExplorerAlgorithm, PseudocodeLine
       indentLevel: 3,
       tokens: [
         { text: 'if ', kind: 'keyword' },
-        { text: 'v not in visited:', kind: 'plain' },
+        { text: 'nbr not in visited:', kind: 'plain' },
       ],
     },
     {
       lineNumber: 8,
       indentLevel: 4,
-      tokens: [{ text: 'visited.add(v), parent[v] = u, queue.push(v)', kind: 'plain' }],
+      tokens: [{ text: 'visited.add(nbr); parent[nbr] = current; enqueue', kind: 'plain' }],
     },
     {
       lineNumber: 9,
@@ -187,7 +187,7 @@ export const ALGORITHM_PSEUDOCODE: Record<GraphExplorerAlgorithm, PseudocodeLine
       indentLevel: 0,
       tokens: [
         { text: 'function ', kind: 'keyword' },
-        { text: 'dijkstra(G, start, target):', kind: 'plain' },
+        { text: 'dijkstra(graph, start, target):', kind: 'plain' },
       ],
     },
     {
@@ -196,7 +196,7 @@ export const ALGORITHM_PSEUDOCODE: Record<GraphExplorerAlgorithm, PseudocodeLine
       tokens: [
         { text: 'dist[start] = ', kind: 'plain' },
         { text: '0', kind: 'number' },
-        { text: ', heap = [(', kind: 'plain' },
+        { text: ', pq = [(', kind: 'plain' },
         { text: '0', kind: 'number' },
         { text: ', start)]', kind: 'plain' },
       ],
@@ -206,20 +206,20 @@ export const ALGORITHM_PSEUDOCODE: Record<GraphExplorerAlgorithm, PseudocodeLine
       indentLevel: 1,
       tokens: [
         { text: 'while ', kind: 'keyword' },
-        { text: 'heap not empty:', kind: 'plain' },
+        { text: 'pq is not empty:', kind: 'plain' },
       ],
     },
     {
       lineNumber: 4,
       indentLevel: 2,
-      tokens: [{ text: '(cost, u) = heap.popMin()', kind: 'plain' }],
+      tokens: [{ text: '(cost, current) = pq.popMin()', kind: 'plain' }],
     },
     {
       lineNumber: 5,
       indentLevel: 2,
       tokens: [
         { text: 'if ', kind: 'keyword' },
-        { text: 'cost > dist[u]: ', kind: 'plain' },
+        { text: 'cost > dist[current]: ', kind: 'plain' },
         { text: 'continue', kind: 'keyword' },
       ],
     },
@@ -228,9 +228,9 @@ export const ALGORITHM_PSEUDOCODE: Record<GraphExplorerAlgorithm, PseudocodeLine
       indentLevel: 2,
       tokens: [
         { text: 'if ', kind: 'keyword' },
-        { text: 'u == target: ', kind: 'plain' },
+        { text: 'current == target: ', kind: 'plain' },
         { text: 'return ', kind: 'keyword' },
-        { text: 'reconstructPath(u)', kind: 'plain' },
+        { text: 'buildPath(current)', kind: 'plain' },
       ],
     },
     {
@@ -238,9 +238,9 @@ export const ALGORITHM_PSEUDOCODE: Record<GraphExplorerAlgorithm, PseudocodeLine
       indentLevel: 2,
       tokens: [
         { text: 'for ', kind: 'keyword' },
-        { text: '(v, w) ', kind: 'plain' },
+        { text: '(nbr, weight) ', kind: 'plain' },
         { text: 'in ', kind: 'keyword' },
-        { text: 'adj[u]:', kind: 'plain' },
+        { text: 'neighbors(current):', kind: 'plain' },
       ],
     },
     {
@@ -248,13 +248,13 @@ export const ALGORITHM_PSEUDOCODE: Record<GraphExplorerAlgorithm, PseudocodeLine
       indentLevel: 3,
       tokens: [
         { text: 'if ', kind: 'keyword' },
-        { text: 'cost + w < dist[v]:', kind: 'plain' },
+        { text: 'cost + weight < dist[nbr]:', kind: 'plain' },
       ],
     },
     {
       lineNumber: 9,
       indentLevel: 4,
-      tokens: [{ text: 'dist[v] = cost + w, heap.push((dist[v], v))', kind: 'plain' }],
+      tokens: [{ text: 'dist[nbr] = cost + weight; pq.push(nbr)', kind: 'plain' }],
     },
     {
       lineNumber: 10,
@@ -271,7 +271,7 @@ export const ALGORITHM_PSEUDOCODE: Record<GraphExplorerAlgorithm, PseudocodeLine
       indentLevel: 0,
       tokens: [
         { text: 'function ', kind: 'keyword' },
-        { text: 'dfsCycle(G, start):', kind: 'plain' },
+        { text: 'detectCycle(graph, start):', kind: 'plain' },
       ],
     },
     {
@@ -284,22 +284,22 @@ export const ALGORITHM_PSEUDOCODE: Record<GraphExplorerAlgorithm, PseudocodeLine
       indentLevel: 1,
       tokens: [
         { text: 'while ', kind: 'keyword' },
-        { text: 'stack not empty:', kind: 'plain' },
+        { text: 'stack is not empty:', kind: 'plain' },
       ],
     },
     {
       lineNumber: 4,
       indentLevel: 2,
-      tokens: [{ text: 'u = stack.top()', kind: 'plain' }],
+      tokens: [{ text: 'current = stack.top()', kind: 'plain' }],
     },
     {
       lineNumber: 5,
       indentLevel: 2,
       tokens: [
         { text: 'for ', kind: 'keyword' },
-        { text: 'v ', kind: 'plain' },
+        { text: 'nbr ', kind: 'plain' },
         { text: 'in ', kind: 'keyword' },
-        { text: 'adj[u]:', kind: 'plain' },
+        { text: 'neighbors(current):', kind: 'plain' },
       ],
     },
     {
@@ -307,7 +307,7 @@ export const ALGORITHM_PSEUDOCODE: Record<GraphExplorerAlgorithm, PseudocodeLine
       indentLevel: 3,
       tokens: [
         { text: 'if ', kind: 'keyword' },
-        { text: 'backEdge(u, v): ', kind: 'plain' },
+        { text: 'isBackEdge(current, nbr): ', kind: 'plain' },
         { text: 'return ', kind: 'keyword' },
         { text: 'CYCLE', kind: 'plain' },
       ],
@@ -317,13 +317,13 @@ export const ALGORITHM_PSEUDOCODE: Record<GraphExplorerAlgorithm, PseudocodeLine
       indentLevel: 3,
       tokens: [
         { text: 'if ', kind: 'keyword' },
-        { text: 'state[v] == UNVISITED: stack.push(v)', kind: 'plain' },
+        { text: 'state[nbr] == UNVISITED: stack.push(nbr)', kind: 'plain' },
       ],
     },
     {
       lineNumber: 8,
       indentLevel: 2,
-      tokens: [{ text: 'state[u] = VISITED, stack.pop()', kind: 'plain' }],
+      tokens: [{ text: 'state[current] = VISITED, stack.pop()', kind: 'plain' }],
     },
     {
       lineNumber: 9,
@@ -340,14 +340,14 @@ export const ALGORITHM_PSEUDOCODE: Record<GraphExplorerAlgorithm, PseudocodeLine
       indentLevel: 0,
       tokens: [
         { text: 'function ', kind: 'keyword' },
-        { text: 'connectedComponents(G):', kind: 'plain' },
+        { text: 'connectedComponents(graph):', kind: 'plain' },
       ],
     },
     {
       lineNumber: 2,
       indentLevel: 1,
       tokens: [
-        { text: 'visited = {}, count = ', kind: 'plain' },
+        { text: 'visited = {}, components = ', kind: 'plain' },
         { text: '0', kind: 'number' },
       ],
     },
@@ -356,9 +356,9 @@ export const ALGORITHM_PSEUDOCODE: Record<GraphExplorerAlgorithm, PseudocodeLine
       indentLevel: 1,
       tokens: [
         { text: 'for ', kind: 'keyword' },
-        { text: 'start ', kind: 'plain' },
+        { text: 'node ', kind: 'plain' },
         { text: 'in ', kind: 'keyword' },
-        { text: 'V:', kind: 'plain' },
+        { text: 'nodes(graph):', kind: 'plain' },
       ],
     },
     {
@@ -366,7 +366,7 @@ export const ALGORITHM_PSEUDOCODE: Record<GraphExplorerAlgorithm, PseudocodeLine
       indentLevel: 2,
       tokens: [
         { text: 'if ', kind: 'keyword' },
-        { text: 'start in visited: ', kind: 'plain' },
+        { text: 'node in visited: ', kind: 'plain' },
         { text: 'continue', kind: 'keyword' },
       ],
     },
@@ -374,9 +374,9 @@ export const ALGORITHM_PSEUDOCODE: Record<GraphExplorerAlgorithm, PseudocodeLine
       lineNumber: 5,
       indentLevel: 2,
       tokens: [
-        { text: 'count += ', kind: 'plain' },
+        { text: 'components += ', kind: 'plain' },
         { text: '1', kind: 'number' },
-        { text: ', queue = [start]', kind: 'plain' },
+        { text: ', queue = [node]', kind: 'plain' },
       ],
     },
     {
@@ -384,22 +384,21 @@ export const ALGORITHM_PSEUDOCODE: Record<GraphExplorerAlgorithm, PseudocodeLine
       indentLevel: 2,
       tokens: [
         { text: 'while ', kind: 'keyword' },
-        { text: 'queue not empty:', kind: 'plain' },
+        { text: 'queue is not empty:', kind: 'plain' },
       ],
     },
     {
       lineNumber: 7,
       indentLevel: 3,
-      tokens: [{ text: 'u = queue.popFront()', kind: 'plain' }],
+      tokens: [{ text: 'current = queue.popFront()', kind: 'plain' }],
     },
     {
       lineNumber: 8,
       indentLevel: 3,
       tokens: [
         { text: 'for ', kind: 'keyword' },
-        { text: 'unvisited v ', kind: 'plain' },
-        { text: 'in ', kind: 'keyword' },
-        { text: 'adj[u]: mark(v, count)', kind: 'plain' },
+        { text: 'unvisited nbr: ', kind: 'plain' },
+        { text: 'label(nbr, components)', kind: 'plain' },
       ],
     },
     {
@@ -407,7 +406,7 @@ export const ALGORITHM_PSEUDOCODE: Record<GraphExplorerAlgorithm, PseudocodeLine
       indentLevel: 1,
       tokens: [
         { text: 'return ', kind: 'keyword' },
-        { text: 'count', kind: 'plain' },
+        { text: 'components', kind: 'plain' },
       ],
     },
   ],
@@ -417,49 +416,49 @@ export const ALGORITHM_PSEUDOCODE: Record<GraphExplorerAlgorithm, PseudocodeLine
       indentLevel: 0,
       tokens: [
         { text: 'function ', kind: 'keyword' },
-        { text: 'primMST(G, start):', kind: 'plain' },
+        { text: 'primMST(graph, start):', kind: 'plain' },
       ],
     },
     {
       lineNumber: 2,
       indentLevel: 1,
-      tokens: [{ text: 'inMST = {start}, heap = edges(start)', kind: 'plain' }],
+      tokens: [{ text: 'inTree = {start}, frontier = edges(start)', kind: 'plain' }],
     },
     {
       lineNumber: 3,
       indentLevel: 1,
       tokens: [
         { text: 'while ', kind: 'keyword' },
-        { text: 'heap not empty:', kind: 'plain' },
+        { text: 'frontier is not empty:', kind: 'plain' },
       ],
     },
     {
       lineNumber: 4,
       indentLevel: 2,
-      tokens: [{ text: '(u, v, w) = heap.popMin()', kind: 'plain' }],
+      tokens: [{ text: '(from, to, weight) = frontier.popMin()', kind: 'plain' }],
     },
     {
       lineNumber: 5,
       indentLevel: 2,
       tokens: [
         { text: 'if ', kind: 'keyword' },
-        { text: 'v in inMST: ', kind: 'plain' },
+        { text: 'to in inTree: ', kind: 'plain' },
         { text: 'continue', kind: 'keyword' },
       ],
     },
     {
       lineNumber: 6,
       indentLevel: 2,
-      tokens: [{ text: 'inMST.add(v), mst.add((u, v, w))', kind: 'plain' }],
+      tokens: [{ text: 'inTree.add(to); mst.add((from, to, weight))', kind: 'plain' }],
     },
     {
       lineNumber: 7,
       indentLevel: 2,
       tokens: [
         { text: 'for ', kind: 'keyword' },
-        { text: '(next, w2) ', kind: 'plain' },
+        { text: '(next, w) ', kind: 'plain' },
         { text: 'in ', kind: 'keyword' },
-        { text: 'adj[v]:', kind: 'plain' },
+        { text: 'neighbors(to):', kind: 'plain' },
       ],
     },
     {
@@ -467,7 +466,7 @@ export const ALGORITHM_PSEUDOCODE: Record<GraphExplorerAlgorithm, PseudocodeLine
       indentLevel: 3,
       tokens: [
         { text: 'if ', kind: 'keyword' },
-        { text: 'next not in inMST: heap.push((v, next, w2))', kind: 'plain' },
+        { text: 'next not in inTree: frontier.push(to, next, w)', kind: 'plain' },
       ],
     },
     {
@@ -485,13 +484,13 @@ export const ALGORITHM_PSEUDOCODE: Record<GraphExplorerAlgorithm, PseudocodeLine
       indentLevel: 0,
       tokens: [
         { text: 'function ', kind: 'keyword' },
-        { text: 'kruskalMST(G):', kind: 'plain' },
+        { text: 'kruskalMST(graph):', kind: 'plain' },
       ],
     },
     {
       lineNumber: 2,
       indentLevel: 1,
-      tokens: [{ text: 'edges = sortByWeight(E), dsu = DSU(V)', kind: 'plain' }],
+      tokens: [{ text: 'sortedEdges = sortByWeight(edges); initSets()', kind: 'plain' }],
     },
     {
       lineNumber: 3,
@@ -503,9 +502,9 @@ export const ALGORITHM_PSEUDOCODE: Record<GraphExplorerAlgorithm, PseudocodeLine
       indentLevel: 1,
       tokens: [
         { text: 'for ', kind: 'keyword' },
-        { text: '(u, v, w) ', kind: 'plain' },
+        { text: '(from, to, weight) ', kind: 'plain' },
         { text: 'in ', kind: 'keyword' },
-        { text: 'edges:', kind: 'plain' },
+        { text: 'sortedEdges:', kind: 'plain' },
       ],
     },
     {
@@ -513,13 +512,13 @@ export const ALGORITHM_PSEUDOCODE: Record<GraphExplorerAlgorithm, PseudocodeLine
       indentLevel: 2,
       tokens: [
         { text: 'if ', kind: 'keyword' },
-        { text: 'dsu.union(u, v):', kind: 'plain' },
+        { text: 'disjointSet.union(from, to):', kind: 'plain' },
       ],
     },
     {
       lineNumber: 6,
       indentLevel: 3,
-      tokens: [{ text: 'mst.add((u, v, w))', kind: 'plain' }],
+      tokens: [{ text: 'mst.add((from, to, weight))', kind: 'plain' }],
     },
     {
       lineNumber: 7,

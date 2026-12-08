@@ -11,6 +11,8 @@ import {
   untracked,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { ActivatedRoute, Router } from '@angular/router';
+import type { Subscription } from 'rxjs';
 import cytoscape, { Core } from 'cytoscape';
 import { SolarChartLinear, SolarDownloadLinear } from '@solar-icons/angular';
 
@@ -45,15 +47,22 @@ import {
   getLegendForAlgorithm,
 } from './graph-explorer.data';
 
-const ALGORITHMS: readonly GraphExplorerAlgorithm[] = [
-  'conductance',
-  'bfs',
-  'dijkstra',
-  'dfs_cycle',
+const MST_AND_CONNECTIVITY_GROUP: readonly GraphExplorerAlgorithm[] = [
   'components',
   'prim',
   'kruskal',
 ];
+
+const PRIMARY_METRIC_KEYS: Record<GraphExplorerAlgorithm, readonly string[]> = {
+  conductance: ['conductance'],
+  bfs: ['pathHops', 'visited'],
+  dijkstra: ['targetCost', 'currentCost', 'settled'],
+  dfs_cycle: ['cycleStatus'],
+  components: ['components'],
+  prim: ['totalWeight'],
+  kruskal: ['totalWeight'],
+};
+
 const FULL_RENDER_NODE_LIMIT = 300;
 const PREVIEW_NODE_LIMIT = 120;
 const PREVIEW_EDGE_LIMIT = 350;
@@ -92,6 +101,45 @@ const EDGE_TAGS = [
 
 type DrawerSection = 'data' | 'stats' | null;
 type CanvasPickMode = 'start' | 'target';
+type SampleKind = 'communities' | 'weighted' | 'disconnected';
+type ActiveGraphSource =
+  | { type: 'file'; fileName: string }
+  | { type: 'sample'; sampleKind: SampleKind };
+
+// Persists the active source label alongside WasmGraphService's loaded graph
+// when switching between related algorithm routes.
+let persistedGraphSource: ActiveGraphSource | null = null;
+
+function slugToAlgorithm(slug: string | null): GraphExplorerAlgorithm {
+  switch ((slug ?? '').toLowerCase()) {
+    case 'bfs':
+      return 'bfs';
+    case 'dijkstra':
+      return 'dijkstra';
+    case 'dfs-cycle':
+    case 'dfs_cycle':
+      return 'dfs_cycle';
+    case 'components':
+      return 'components';
+    case 'prim':
+      return 'prim';
+    case 'kruskal':
+      return 'kruskal';
+    case 'conductance':
+    default:
+      return 'conductance';
+  }
+}
+
+function algorithmToSlug(algo: GraphExplorerAlgorithm): string {
+  return algo === 'dfs_cycle' ? 'dfs-cycle' : algo;
+}
+
+function defaultSampleForAlgorithm(algo: GraphExplorerAlgorithm): SampleKind {
+  if (algo === 'conductance') return 'communities';
+  if (algo === 'components') return 'disconnected';
+  return 'weighted';
+}
 
 @Component({
   selector: 'app-graph-explorer',
@@ -119,15 +167,20 @@ export class GraphExplorerPage implements OnInit, OnDestroy {
   protected readonly wasm = inject(WasmGraphService);
   protected readonly themeService = inject(ThemeService);
   protected readonly languageService = inject(LanguageService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
 
   private cy: Core | null = null;
   private resizeObserver: ResizeObserver | null = null;
   private needsInitialFit = false;
   private edgeLookup = new Map<string, string[]>();
   private playTimer: ReturnType<typeof setInterval> | null = null;
+  private routeSub: Subscription | null = null;
+  private initialized = false;
 
   protected readonly activeDrawerSection = signal<DrawerSection>('data');
   protected readonly activeAlgorithm = signal<GraphExplorerAlgorithm>('conductance');
+  protected readonly activeGraphSource = signal<ActiveGraphSource | null>(persistedGraphSource);
   protected readonly selectedNodes = signal<Set<number>>(new Set());
   protected readonly startNode = signal<number>(0);
   protected readonly targetNode = signal<number | null>(null);
@@ -150,6 +203,10 @@ export class GraphExplorerPage implements OnInit, OnDestroy {
 
   protected readonly totalSteps = computed<number>(() => this.traceResult()?.steps.length ?? 0);
 
+  protected readonly isFinalStep = computed<boolean>(
+    () => this.totalSteps() > 0 && this.currentStepIndex() === this.totalSteps() - 1,
+  );
+
   protected readonly pseudocodeLines = computed<PseudocodeLine[]>(
     () => ALGORITHM_PSEUDOCODE[this.activeAlgorithm()],
   );
@@ -162,24 +219,46 @@ export class GraphExplorerPage implements OnInit, OnDestroy {
     getLegendForAlgorithm(this.activeAlgorithm(), this.languageService.currentLanguage()),
   );
 
+  protected readonly pageTitle = computed<string>(() => {
+    const lang = this.languageService.currentLanguage();
+    return translate(`graphExplorer.pageTitle.${this.activeAlgorithm()}`, lang);
+  });
+
   protected readonly breadcrumbs = computed<BreadcrumbItem[]>(() => {
     const lang = this.languageService.currentLanguage();
     return [
       { label: translate('practice.breadcrumb.home', lang), route: '/' },
       { label: translate('practice.breadcrumb.algorithms', lang), route: '/home' },
-      { label: translate('graphExplorer.title', lang), route: '' },
+      { label: this.pageTitle(), route: '' },
     ];
   });
 
-  protected readonly algorithmOptions = computed<{ id: GraphExplorerAlgorithm; label: string }[]>(
+  protected readonly relatedAlgorithms = computed<{ id: GraphExplorerAlgorithm; label: string }[]>(
     () => {
+      const current = this.activeAlgorithm();
+      if (!MST_AND_CONNECTIVITY_GROUP.includes(current)) {
+        return [];
+      }
       const lang = this.languageService.currentLanguage();
-      return ALGORITHMS.map((id) => ({
+      return MST_AND_CONNECTIVITY_GROUP.map((id) => ({
         id,
         label: translate(`graphExplorer.algo.${id}`, lang),
       }));
     },
   );
+
+  protected readonly activeSampleKind = computed<SampleKind | null>(() => {
+    const src = this.activeGraphSource();
+    return src?.type === 'sample' ? src.sampleKind : null;
+  });
+
+  protected readonly activeGraphDisplayName = computed<string>(() => {
+    const src = this.activeGraphSource();
+    const lang = this.languageService.currentLanguage();
+    if (!src) return '';
+    if (src.type === 'file') return src.fileName;
+    return translate(`graphExplorer.samples.${src.sampleKind}`, lang);
+  });
 
   protected readonly drawerPanelTitle = computed<string>(() => {
     const lang = this.languageService.currentLanguage();
@@ -203,18 +282,26 @@ export class GraphExplorerPage implements OnInit, OnDestroy {
     return this.interpolate(translate(step.message_key, lang), step.params);
   });
 
-  protected readonly activeMetrics = computed<{ label: string; value: string }[]>(() => {
+  protected readonly activeMetrics = computed<
+    { key: string; label: string; value: string; isPrimary: boolean }[]
+  >(() => {
     const lang = this.languageService.currentLanguage();
     const step = this.currentStep();
     if (!step) return [];
+
+    const preferred = PRIMARY_METRIC_KEYS[this.activeAlgorithm()];
+    const primaryKey = preferred.find((k) => step.metrics.some((m) => m.key === k)) ?? null;
+
     return step.metrics.map((m) => {
       let value = m.value;
       if (m.key === 'cycleStatus' && (m.value === 'yes' || m.value === 'no')) {
         value = translate(`graphExplorer.stats.${m.value}`, lang);
       }
       return {
+        key: m.key,
         label: translate(`graphExplorer.metric.${m.key}`, lang),
         value,
+        isPrimary: m.key === primaryKey,
       };
     });
   });
@@ -230,21 +317,36 @@ export class GraphExplorerPage implements OnInit, OnDestroy {
     });
   }
 
-  async ngOnInit(): Promise<void> {
-    const existing = this.wasm.snapshot();
-    if (existing) {
-      const large = existing.nodes.length > FULL_RENDER_NODE_LIMIT;
-      this.handleSnapshotChanged(existing, !large);
-      if (this.activeAlgorithm() === 'conductance' && this.selectedNodes().size === 0) {
-        this.selectFirstHalf(false);
+  ngOnInit(): void {
+    this.routeSub = this.route.paramMap.subscribe(async (params) => {
+      const nextAlgo = slugToAlgorithm(params.get('algorithm'));
+      this.stopPlayback();
+      this.activeAlgorithm.set(nextAlgo);
+
+      const existing = this.wasm.snapshot();
+      const hasUploadedFile = persistedGraphSource?.type === 'file';
+
+      if (!this.initialized && (!existing || !hasUploadedFile)) {
+        this.initialized = true;
+        await this.loadSample(defaultSampleForAlgorithm(nextAlgo));
+        return;
       }
-      this.runTrace();
-    } else {
-      await this.loadSample('communities');
-    }
+
+      this.initialized = true;
+      if (existing) {
+        const large = existing.nodes.length > FULL_RENDER_NODE_LIMIT;
+        if (!this.cy) {
+          this.handleSnapshotChanged(existing, !large);
+        }
+        this.prepareDefaultParamsForAlgorithm(nextAlgo, existing, false);
+        this.runTrace();
+      }
+    });
   }
 
   ngOnDestroy(): void {
+    this.routeSub?.unsubscribe();
+    this.routeSub = null;
     this.stopPlayback();
     this.resizeObserver?.disconnect();
     this.resizeObserver = null;
@@ -268,7 +370,7 @@ export class GraphExplorerPage implements OnInit, OnDestroy {
     }, 220);
   }
 
-  protected async loadSample(kind: 'communities' | 'weighted' | 'disconnected'): Promise<void> {
+  protected async loadSample(kind: SampleKind): Promise<void> {
     this.stopPlayback();
     const text =
       kind === 'communities'
@@ -281,21 +383,13 @@ export class GraphExplorerPage implements OnInit, OnDestroy {
     const snap = this.wasm.snapshot();
     if (!snap) return;
 
-    if (kind === 'communities') {
-      this.activeAlgorithm.set('conductance');
-      this.selectedNodes.set(new Set([0, 1, 2, 3].filter((i) => i < snap.nodes.length)));
-    } else if (kind === 'weighted') {
-      this.activeAlgorithm.set('dijkstra');
-      this.startNode.set(0);
-      this.targetNode.set(snap.nodes.length > 1 ? snap.nodes.length - 1 : null);
-    } else {
-      this.activeAlgorithm.set('components');
-      this.startNode.set(0);
-      this.targetNode.set(null);
-    }
+    const source: ActiveGraphSource = { type: 'sample', sampleKind: kind };
+    persistedGraphSource = source;
+    this.activeGraphSource.set(source);
 
     const large = snap.nodes.length > FULL_RENDER_NODE_LIMIT;
     this.handleSnapshotChanged(snap, !large);
+    this.prepareDefaultParamsForAlgorithm(this.activeAlgorithm(), snap, true);
     this.runTrace();
   }
 
@@ -311,11 +405,13 @@ export class GraphExplorerPage implements OnInit, OnDestroy {
     const snap = this.wasm.snapshot();
     if (!snap) return;
 
+    const source: ActiveGraphSource = { type: 'file', fileName: file.name };
+    persistedGraphSource = source;
+    this.activeGraphSource.set(source);
+
     const large = snap.nodes.length > FULL_RENDER_NODE_LIMIT;
     this.handleSnapshotChanged(snap, !large);
-    if (this.activeAlgorithm() === 'conductance') {
-      this.selectFirstHalf(false);
-    }
+    this.prepareDefaultParamsForAlgorithm(this.activeAlgorithm(), snap, true);
     this.runTrace();
   }
 
@@ -333,13 +429,7 @@ export class GraphExplorerPage implements OnInit, OnDestroy {
 
   protected onSelectAlgorithm(algo: GraphExplorerAlgorithm): void {
     if (this.activeAlgorithm() === algo) return;
-    this.stopPlayback();
-    this.activeAlgorithm.set(algo);
-    const snap = this.wasm.snapshot();
-    if (snap && algo === 'conductance' && this.selectedNodes().size === 0) {
-      this.selectFirstHalf(false);
-    }
-    this.runTrace();
+    this.router.navigate(['/graph-explorer', algorithmToSlug(algo)]);
   }
 
   protected selectFirstHalf(autoTrace = true): void {
@@ -513,6 +603,31 @@ export class GraphExplorerPage implements OnInit, OnDestroy {
       shown: String(this.previewNodeCount()),
       total: String(total),
     });
+  }
+
+  private prepareDefaultParamsForAlgorithm(
+    algo: GraphExplorerAlgorithm,
+    snap: GraphSnapshot,
+    resetDefaults: boolean,
+  ): void {
+    if (algo === 'conductance') {
+      if (resetDefaults || this.selectedNodes().size === 0) {
+        this.selectFirstHalf(false);
+      }
+      return;
+    }
+
+    if (resetDefaults || this.startNode() >= snap.nodes.length) {
+      this.startNode.set(0);
+    }
+
+    if (algo === 'bfs' || algo === 'dijkstra') {
+      if (resetDefaults) {
+        this.targetNode.set(snap.nodes.length > 1 ? snap.nodes.length - 1 : null);
+      }
+    } else if (resetDefaults) {
+      this.targetNode.set(null);
+    }
   }
 
   private schedulePlaybackTick(): void {

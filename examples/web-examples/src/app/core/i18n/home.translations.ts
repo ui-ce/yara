@@ -80,17 +80,82 @@ export const HOME_TRANSLATIONS: TranslationDictionary = {
   },
 
   'home.algorithm.graphExplorer.name': {
-    fa: 'کاوشگر گراف و رسانایی',
-    en: 'Graph Conductance',
-  },
-  'home.algorithm.graphExplorer.class': {
-    fa: 'گراف / تحلیل ساختاری',
-    en: 'Graph / Analysis',
-  },
-  'home.algorithm.graphExplorer.description': {
-    fa: 'آپلود گراف‌های واقعی و محاسبه رسانایی (Conductance) زیرمجموعه‌ها با موتور Rust/Wasm.',
-    en: 'Upload graphs and analyze subset conductance in real time with a Rust/Wasm engine.',
-  },
+      fa: 'رسانایی گراف (Conductance)',
+      en: 'Graph Conductance',
+    },
+    'home.algorithm.graphExplorer.class': {
+      fa: 'گراف / تحلیل ساختاری',
+      en: 'Graph / Analysis',
+    },
+    'home.algorithm.graphExplorer.description': {
+      fa: 'آپلود گراف‌های واقعی و محاسبه گام‌به‌گام رسانایی (Conductance) و کیفیت برش زیرمجموعه‌ها.',
+      en: 'Upload graphs and trace subset conductance and cut quality step by step.',
+    },
+
+    'home.algorithm.graphBfs.name': {
+      fa: 'کوتاه‌ترین مسیر گراف (BFS)',
+      en: 'Graph BFS & Shortest Path',
+    },
+    'home.algorithm.graphBfs.class': {
+      fa: 'گراف / مسیریابی',
+      en: 'Graph / Pathfinding',
+    },
+    'home.algorithm.graphBfs.description': {
+      fa: 'آپلود گراف‌های دلخواه و اجرای گام‌به‌گام BFS برای پیمایش لایه‌به‌لایه و بازسازی کوتاه‌ترین مسیر.',
+      en: 'Upload custom graphs and trace BFS level by level to reconstruct shortest paths.',
+    },
+
+    'home.algorithm.dfsCycle.name': {
+      fa: 'تشخیص دور در گراف (DFS)',
+      en: 'DFS Cycle Detection',
+    },
+    'home.algorithm.dfsCycle.class': {
+      fa: 'گراف / تحلیل ساختاری',
+      en: 'Graph / Analysis',
+    },
+    'home.algorithm.dfsCycle.description': {
+      fa: 'تشخیص وجود دور در گراف‌های جهت‌دار و بی‌جهت با ردیابی پشته بازگشتی و یال‌های بازگشتی.',
+      en: 'Detect cycles in directed or undirected graphs by tracing the recursion stack and back edges.',
+    },
+
+    'home.algorithm.connectedComponents.name': {
+      fa: 'مؤلفه‌های همبندی گراف',
+      en: 'Connected Components',
+    },
+    'home.algorithm.connectedComponents.class': {
+      fa: 'گراف / تحلیل ساختاری',
+      en: 'Graph / Analysis',
+    },
+    'home.algorithm.connectedComponents.description': {
+      fa: 'شناسایی، شمارش و رنگ‌بندی مجزای مؤلفه‌های همبند در گراف‌های واقعی و ناهمبند.',
+      en: 'Identify, count, and color-code all connected components across real or disconnected graphs.',
+    },
+
+    'home.algorithm.primMst.name': {
+      fa: 'درخت پوشای کمینه پریم (Prim)',
+      en: "Prim's MST",
+    },
+    'home.algorithm.primMst.class': {
+      fa: 'گراف / درخت پوشا',
+      en: 'Graph / Spanning Tree',
+    },
+    'home.algorithm.primMst.description': {
+      fa: 'ساخت تدریجی درخت پوشای کمینه از یک رأس شروع با انتخاب سبک‌ترین یال مرزی در هر گام.',
+      en: 'Grow a minimum spanning tree from a start node by greedily picking the lightest frontier edge.',
+    },
+
+    'home.algorithm.kruskalMst.name': {
+      fa: 'درخت پوشای کمینه کروسکال (Kruskal)',
+      en: "Kruskal's MST",
+    },
+    'home.algorithm.kruskalMst.class': {
+      fa: 'گراف / درخت پوشا',
+      en: 'Graph / Spanning Tree',
+    },
+    'home.algorithm.kruskalMst.description': {
+      fa: 'ساخت درخت یا جنگل پوشای کمینه با مرتب‌سازی یال‌ها و رد یال‌های دورساز با مجموعه‌های مجزا.',
+      en: 'Build a minimum spanning tree or forest by sorting edges and rejecting cycles with Disjoint Sets.',
+    },
 
   'home.algorithm.linearSearch.name': { fa: 'جست‌وجوی خطی (Linear Search)', en: 'Linear Search' },
   'home.algorithm.linearSearch.class': { fa: 'جست‌وجو', en: 'Searching' },
