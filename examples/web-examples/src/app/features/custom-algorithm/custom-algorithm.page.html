@@ -11,9 +11,34 @@
     <div class="algo-custom-page__editor-column">
       <div class="algo-custom-page__section-heading">
         <label class="text-body-medium" for="custom-python-editor">
-          {{ 'customAlgorithm.editor.label' | translate }}
+          {{ editorLabel }}
         </label>
-        <span class="algo-custom-page__language-badge">Python</span>
+        <div style="display: flex; gap: 6px;">
+          <button
+            type="button"
+            class="algo-custom-page__language-badge"
+            [style.cursor]="'pointer'"
+            [style.opacity]="engineMode === 'nl' ? 1 : 0.55"
+            [style.borderColor]="
+              engineMode === 'nl' ? 'var(--color-viz-active)' : 'var(--color-border-default)'
+            "
+            (click)="switchEngine('nl')"
+          >
+            NL Engine
+          </button>
+          <button
+            type="button"
+            class="algo-custom-page__language-badge"
+            [style.cursor]="'pointer'"
+            [style.opacity]="engineMode === 'python' ? 1 : 0.55"
+            [style.borderColor]="
+              engineMode === 'python' ? 'var(--color-viz-active)' : 'var(--color-border-default)'
+            "
+            (click)="switchEngine('python')"
+          >
+            Python
+          </button>
+        </div>
       </div>
 
       <div
@@ -40,9 +65,6 @@
       }
     </div>
 
-    <!-- Own grid row (see .algo-custom-page__main-row) so the viz
-         column on the right lines up with just the editor's height,
-         not the editor + this button together. -->
     <div class="algo-custom-page__actions">
       <algo-button
         [variant]="'primary'"
@@ -107,6 +129,27 @@
               <p class="algo-custom-page__variables-empty">
                 {{ emptyVariablesLabel }}
               </p>
+            }
+
+            @if (engineMode === 'nl' && (nlOutput.length > 0 || nlReturnValue !== null)) {
+              <div class="algo-custom-page__variables-title" style="margin-top: 16px;">
+                {{ outputLabel }}
+              </div>
+              <div class="algo-custom-page__variables-list">
+                @for (line of nlOutput; track $index) {
+                  <div class="algo-custom-page__variable-row">
+                    <span class="algo-custom-page__variable-value">{{ line }}</span>
+                  </div>
+                }
+                @if (nlReturnValue !== null) {
+                  <div class="algo-custom-page__variable-row">
+                    <span class="algo-custom-page__variable-name">return</span>
+                    <span class="algo-custom-page__variable-value">
+                      {{ formatVariable(nlReturnValue) }}
+                    </span>
+                  </div>
+                }
+              </div>
             }
           </aside>
         </div>
