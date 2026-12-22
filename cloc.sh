@@ -1,0 +1,1 @@
+cloc .   --exclude-dir=.git,node_modules,dist,build,coverage   --exclude-ext=lock   --progress-rate=5   --report-file=cloc-report.txt
