@@ -15,6 +15,8 @@ import { AlgoHeader } from '../../layout/header/header';
 import { AlgoButton } from '../../design-system/button/button';
 import { ThemeService } from '../../core/services/theme.service';
 import { LanguageService } from '../../core/services/language.service';
+import { WasmNlEngineService } from '../../core/services/wasm-nl-engine.service';
+import type { NlValue } from '../../core/models/nl-engine.model';
 import { translate } from '../../core/i18n/translations';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import type { BreadcrumbItem } from '../../layout/header/header-breadcrumb.type';
@@ -25,29 +27,38 @@ import { VisualizationLegend } from '../practice/components/visualization-legend
 import type { LegendItem } from '../practice/components/visualization-legend/visualization-legend.types';
 
 import {
+  ARRAY2D_METADATA_ENTRY,
   CHART_METADATA_ENTRY,
   runCustomArrayAlgorithm,
   type CustomRunError,
+  type CustomRunResult,
   type PythonExecutionFrame,
 } from '../../algorithm/custom-algorithm-runner';
+import { runNlAlgorithm } from '../../algorithm/nl-algorithm-runner';
 
 import { basicSetup } from 'codemirror';
 import { python } from '@codemirror/lang-python';
+import { HighlightStyle, syntaxHighlighting } from '@codemirror/language';
+import { tags as t } from '@lezer/highlight';
 import { EditorState, StateEffect, StateField } from '@codemirror/state';
 import { Decoration, type DecorationSet, EditorView } from '@codemirror/view';
 
-// No injected globals anymore — this is meant to read exactly like a
-// normal .py file someone would run on their own machine. The array
-// (or stack, or whatever) is just a variable the person declares
-// themselves, in whatever name they like; the runner's array-detection
-// picks it up from the trace regardless of what it's called (see
-// custom-algorithm-runner.ts / python-execution.worker.ts).
-const STARTER_CODE = `arr = [42, 17, 31, 8, 25, 14, 39, 5]
+type EngineMode = 'nl' | 'python';
+
+const PYTHON_STARTER_CODE = `arr = [42, 17, 31, 8, 25, 14, 39, 5]
 
 for i in range(len(arr) - 1):
     for j in range(len(arr) - i - 1):
         if arr[j] > arr[j + 1]:
             arr[j], arr[j + 1] = arr[j + 1], arr[j]
+`;
+
+const NL_STARTER_CODE = `arr = [42, 17, 31, 8, 25, 14, 39, 5]
+
+for i = 0 to len(arr) - 2:
+    for j = 0 to len(arr) - 2 - i:
+        if arr[j] > arr[j + 1]:
+            swap arr[j], arr[j + 1]
 `;
 
 const PLAYBACK_INTERVAL_MS = 550;
@@ -93,6 +104,9 @@ const EDITOR_THEME = EditorView.theme({
     border: 'none',
     borderRight: '1px solid var(--color-border-default)',
   },
+  '.cm-activeLine': {
+    backgroundColor: 'color-mix(in srgb, var(--color-text-primary) 5%, transparent)',
+  },
   '.cm-activeLineGutter': {
     backgroundColor: 'color-mix(in srgb, var(--color-viz-active) 12%, transparent)',
     color: 'var(--color-text-primary)',
@@ -104,6 +118,30 @@ const EDITOR_THEME = EditorView.theme({
     backgroundColor: 'color-mix(in srgb, var(--color-viz-active) 28%, transparent) !important',
   },
 });
+
+const EDITOR_HIGHLIGHT_STYLE = HighlightStyle.define([
+  {
+    tag: [t.keyword, t.controlKeyword, t.operatorKeyword, t.definitionKeyword],
+    color: 'color-mix(in srgb, #5b8def 65%, var(--color-text-primary))',
+  },
+  {
+    tag: [t.number, t.integer, t.float, t.bool, t.null],
+    color: 'color-mix(in srgb, #d99326 60%, var(--color-text-primary))',
+  },
+  {
+    tag: [t.string, t.special(t.string)],
+    color: 'color-mix(in srgb, #3da86d 60%, var(--color-text-primary))',
+  },
+  {
+    tag: t.comment,
+    color: 'var(--color-text-tertiary)',
+    fontStyle: 'italic',
+  },
+  {
+    tag: [t.variableName, t.propertyName, t.operator, t.punctuation, t.bracket],
+    color: 'var(--color-text-primary)',
+  },
+]);
 
 @Component({
   selector: 'algo-custom-algorithm-page',
@@ -128,11 +166,19 @@ export class CustomAlgorithmPage implements AfterViewInit, OnDestroy {
   private playbackIntervalId: ReturnType<typeof setInterval> | null = null;
   private suppressEditorChange = false;
 
-  protected code = STARTER_CODE;
+  private readonly drafts: Record<EngineMode, string> = {
+    nl: NL_STARTER_CODE,
+    python: PYTHON_STARTER_CODE,
+  };
+
+  protected engineMode: EngineMode = 'nl';
+  protected code = NL_STARTER_CODE;
 
   protected executionFrames: PythonExecutionFrame[] = [];
   protected currentVariables: Record<string, unknown> = {};
   protected activeLineNumber: number | null = null;
+  protected nlOutput: string[] = [];
+  protected nlReturnValue: NlValue | null = null;
 
   protected animation: Animation | null = null;
   protected rendererMetadata: RendererMetadata | null = null;
@@ -147,8 +193,9 @@ export class CustomAlgorithmPage implements AfterViewInit, OnDestroy {
   public constructor(
     protected readonly themeService: ThemeService,
     protected readonly languageService: LanguageService,
+    private readonly wasmNlEngine: WasmNlEngineService,
     private readonly changeDetectorRef: ChangeDetectorRef,
-  ) { }
+  ) {}
 
   public ngAfterViewInit(): void {
     this.createPythonEditor();
@@ -172,12 +219,29 @@ export class CustomAlgorithmPage implements AfterViewInit, OnDestroy {
     return this.languageService.currentLanguage() === 'fa';
   }
 
+  protected get activeEngineName(): string {
+    return this.engineMode === 'nl' ? 'NL Engine' : 'Python';
+  }
+
+  protected get editorLabel(): string {
+    if (this.engineMode === 'nl') {
+      return this.isFa ? 'کد NL Engine' : 'NL Engine code';
+    }
+    return translate('customAlgorithm.editor.label', this.languageService.currentLanguage());
+  }
+
   protected get variablesLabel(): string {
     return this.isFa ? 'متغیرها' : 'Variables';
   }
 
+  protected get outputLabel(): string {
+    return this.isFa ? 'خروجی' : 'Output';
+  }
+
   protected get executionLabel(): string {
-    return this.isFa ? 'اجرای Python' : 'Python execution';
+    return this.isFa
+      ? `اجرای ${this.activeEngineName}`
+      : `${this.activeEngineName} execution`;
   }
 
   protected get lineLabel(): string {
@@ -185,25 +249,21 @@ export class CustomAlgorithmPage implements AfterViewInit, OnDestroy {
   }
 
   protected get readyLabel(): string {
-    return this.isFa ? 'کد Python را اجرا کنید.' : 'Run the Python code to start.';
+    return this.isFa
+      ? `کد ${this.activeEngineName} را اجرا کنید.`
+      : `Run the ${this.activeEngineName} code to start.`;
   }
 
   protected get loadingLabel(): string {
-    return this.isFa ? 'در حال اجرای Python...' : 'Running Python...';
+    return this.isFa
+      ? `در حال اجرای ${this.activeEngineName}...`
+      : `Running ${this.activeEngineName}...`;
   }
 
   protected get emptyVariablesLabel(): string {
     return this.isFa ? 'هنوز متغیری برای نمایش وجود ندارد.' : 'No variables to display yet.';
   }
 
-  // 'compare' is intentionally left out here — the runner only ever
-  // sees resulting values after each traced line, never which
-  // expression the code evaluated to get there, so it has no honest
-  // way to know a given line *was* a comparison. Showing that legend
-  // item would just be a new version of the old "always says sorted"
-  // problem: a color the person can't actually trust. 'sorted' is
-  // real: custom-algorithm-runner.ts only ever applies it when the
-  // final values are genuinely in ascending order.
   protected get legendItems(): LegendItem[] {
     const language = this.languageService.currentLanguage();
     return [
@@ -212,6 +272,33 @@ export class CustomAlgorithmPage implements AfterViewInit, OnDestroy {
       { label: translate('customAlgorithm.legend.swap', language), colorToken: 'viz-swapping' },
       { label: translate('customAlgorithm.legend.sorted', language), colorToken: 'viz-sorted' },
     ];
+  }
+
+  protected switchEngine(mode: EngineMode): void {
+    if (this.engineMode === mode) {
+      return;
+    }
+
+    this.drafts[this.engineMode] = this.code;
+    this.engineMode = mode;
+    this.code = this.drafts[mode];
+
+    if (this.editorView) {
+      this.suppressEditorChange = true;
+      try {
+        this.editorView.dispatch({
+          changes: {
+            from: 0,
+            to: this.editorView.state.doc.length,
+            insert: this.code,
+          },
+        });
+      } finally {
+        this.suppressEditorChange = false;
+      }
+    }
+
+    this.resetRunState();
   }
 
   protected onCodeChanged(): void {
@@ -224,6 +311,7 @@ export class CustomAlgorithmPage implements AfterViewInit, OnDestroy {
     }
 
     this.code = this.editorView.state.doc.toString();
+    this.drafts[this.engineMode] = this.code;
     this.resetRunState();
   }
 
@@ -236,21 +324,33 @@ export class CustomAlgorithmPage implements AfterViewInit, OnDestroy {
     this.executionFrames = [];
     this.currentVariables = {};
     this.activeLineNumber = null;
+    this.nlOutput = [];
+    this.nlReturnValue = null;
     this.animation = null;
     this.rendererMetadata = null;
     this.totalSteps = 0;
     this.frameIndex = 0;
 
+    const language = this.languageService.currentLanguage();
+
     try {
-      const result = await runCustomArrayAlgorithm(
-        this.code,
-        this.languageService.currentLanguage(),
-      );
+      let result: CustomRunResult;
+
+      if (this.engineMode === 'nl') {
+        const nlResult = await runNlAlgorithm(this.wasmNlEngine, this.code, language);
+        this.nlOutput = nlResult.output;
+        this.nlReturnValue = nlResult.returnValue;
+        result = nlResult;
+      } else {
+        result = await runCustomArrayAlgorithm(this.code, language);
+      }
 
       if (result.error || !result.recording) {
         this.isRunning = false;
         this.runError = result.error ?? {
-          message: this.isFa ? 'اجرای Python ناموفق بود.' : 'Python execution failed.',
+          message: this.isFa
+            ? `اجرای ${this.activeEngineName} ناموفق بود.`
+            : `${this.activeEngineName} execution failed.`,
           line: null,
         };
         this.changeDetectorRef.markForCheck();
@@ -263,16 +363,17 @@ export class CustomAlgorithmPage implements AfterViewInit, OnDestroy {
       this.animation = new FramerEngine().getAnimation(result.recording);
       this.totalSteps = Math.min(this.animation.length, this.executionFrames.length);
       this.rendererMetadata = {
-        documentName: translate('customAlgorithm.title', this.languageService.currentLanguage()),
-        objectMetaData: [CHART_METADATA_ENTRY],
+        documentName: translate('customAlgorithm.title', language),
+        objectMetaData: [
+          result.visualizationKind === 'array2d'
+            ? ARRAY2D_METADATA_ENTRY
+            : CHART_METADATA_ENTRY,
+        ],
       };
 
       this.isRunning = false;
       this.stepTo(0);
 
-      // Auto-play as soon as a run succeeds — no need to hit Play
-      // manually the first time. Same guard onPlayToggle() already
-      // uses: nothing to animate with 0 or 1 total frames.
       if (this.totalSteps > 1) {
         this.isPlaying = true;
         this.startPlayback();
@@ -286,8 +387,8 @@ export class CustomAlgorithmPage implements AfterViewInit, OnDestroy {
           error instanceof Error
             ? error.message
             : this.isFa
-              ? 'خطای ناشناخته هنگام اجرای Python رخ داد.'
-              : 'An unknown error occurred while running Python.',
+              ? `خطای ناشناخته هنگام اجرای ${this.activeEngineName} رخ داد.`
+              : `An unknown error occurred while running ${this.activeEngineName}.`,
         line: null,
       };
       this.changeDetectorRef.markForCheck();
@@ -356,12 +457,14 @@ export class CustomAlgorithmPage implements AfterViewInit, OnDestroy {
         extensions: [
           basicSetup,
           python(),
+          syntaxHighlighting(EDITOR_HIGHLIGHT_STYLE),
           activeLineField,
           EDITOR_THEME,
           EditorView.lineWrapping,
           EditorView.updateListener.of((update) => {
             if (update.docChanged && !this.suppressEditorChange) {
               this.code = update.state.doc.toString();
+              this.drafts[this.engineMode] = this.code;
               this.resetRunState();
             }
           }),
@@ -407,6 +510,8 @@ export class CustomAlgorithmPage implements AfterViewInit, OnDestroy {
     this.rendererMetadata = null;
     this.executionFrames = [];
     this.currentVariables = {};
+    this.nlOutput = [];
+    this.nlReturnValue = null;
     this.totalSteps = 0;
     this.frameIndex = 0;
     this.activeLineNumber = null;
