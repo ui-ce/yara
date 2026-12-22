@@ -29,12 +29,14 @@ import type { LegendItem } from '../practice/components/visualization-legend/vis
 import {
   ARRAY2D_METADATA_ENTRY,
   CHART_METADATA_ENTRY,
+  GRAPH_METADATA_ENTRY,
   runCustomArrayAlgorithm,
   type CustomRunError,
   type CustomRunResult,
   type PythonExecutionFrame,
+  type VisualizationKind,
 } from '../../algorithm/custom-algorithm-runner';
-import { runNlAlgorithm } from '../../algorithm/nl-algorithm-runner';
+import { runNlAlgorithm, type NlStackSnapshot } from '../../algorithm/nl-algorithm-runner';
 
 import { basicSetup } from 'codemirror';
 import { python } from '@codemirror/lang-python';
@@ -182,6 +184,11 @@ export class CustomAlgorithmPage implements AfterViewInit, OnDestroy {
 
   protected animation: Animation | null = null;
   protected rendererMetadata: RendererMetadata | null = null;
+  protected visualizationKind: VisualizationKind = 'chart';
+  protected hasSecondaryPanels = false;
+  protected stackSnapshots: NlStackSnapshot[] | null = null;
+  protected currentStackSnapshot: NlStackSnapshot | null = null;
+  protected hasStackOutput = false;
   protected frameIndex = 0;
   protected totalSteps = 0;
   protected isPlaying = false;
@@ -264,8 +271,80 @@ export class CustomAlgorithmPage implements AfterViewInit, OnDestroy {
     return this.isFa ? 'هنوز متغیری برای نمایش وجود ندارد.' : 'No variables to display yet.';
   }
 
+  protected get emptyStackLabel(): string {
+    return this.isFa ? 'پشته خالی است' : 'Stack is empty';
+  }
+
+  protected get stackSizeLabel(): string {
+    return this.isFa ? 'تعداد' : 'Size';
+  }
+
+  protected get activePopEvents(): Array<{ id: number; label: string }> {
+    if (this.currentStackSnapshot?.op === 'pop' && this.currentStackSnapshot.poppedLabel) {
+      return [
+        {
+          id: this.currentStackSnapshot.opId,
+          label: this.currentStackSnapshot.poppedLabel,
+        },
+      ];
+    }
+    return [];
+  }
+
+  protected get activePushEvents(): Array<{ id: number; label: string }> {
+    if (this.currentStackSnapshot?.op === 'push' && this.currentStackSnapshot.opLabel) {
+      return [
+        {
+          id: this.currentStackSnapshot.opId,
+          label: this.currentStackSnapshot.opLabel,
+        },
+      ];
+    }
+    return [];
+  }
+
+  protected get primaryIncludeTypes(): string[] {
+    if (this.visualizationKind === 'graph') {
+      return ['Graph'];
+    }
+    if (this.visualizationKind === 'chart') {
+      return ['Chart'];
+    }
+    return ['Array2D'];
+  }
+
+  protected get secondaryIncludeTypes(): string[] | null {
+    if (!this.hasSecondaryPanels) {
+      return null;
+    }
+    if (this.visualizationKind === 'graph') {
+      return ['Array2D', 'Chart'];
+    }
+    if (this.visualizationKind === 'chart') {
+      return ['Array2D'];
+    }
+    return null;
+  }
+
   protected get legendItems(): LegendItem[] {
     const language = this.languageService.currentLanguage();
+    if (this.stackSnapshots !== null) {
+      return [
+        { label: this.isFa ? 'در پشته' : 'In Stack', colorToken: 'viz-default' },
+        { label: this.isFa ? 'Push / رأس پشته' : 'Push / Top', colorToken: 'viz-active' },
+        { label: this.isFa ? 'Pop / خروج' : 'Pop / Return', colorToken: 'viz-swapping' },
+        { label: this.isFa ? 'خروجی' : 'Output', colorToken: 'viz-sorted' },
+      ];
+    }
+    if (this.visualizationKind === 'graph') {
+      return [
+        { label: this.isFa ? 'بازدیدنشده' : 'Unvisited', colorToken: 'viz-default' },
+        { label: this.isFa ? 'در صف / پشته' : 'Frontier', colorToken: 'viz-active' },
+        { label: this.isFa ? 'گره جاری' : 'Current', colorToken: 'viz-comparing' },
+        { label: this.isFa ? 'بازدیدشده' : 'Visited', colorToken: 'viz-explored' },
+        { label: this.isFa ? 'تکمیل‌شده' : 'Processed', colorToken: 'viz-sorted' },
+      ];
+    }
     return [
       { label: translate('customAlgorithm.legend.default', language), colorToken: 'viz-default' },
       { label: translate('customAlgorithm.legend.active', language), colorToken: 'viz-active' },
@@ -316,6 +395,9 @@ export class CustomAlgorithmPage implements AfterViewInit, OnDestroy {
   }
 
   protected async onRunClick(): Promise<void> {
+    if (this.isRunning) {
+      return;
+    }
     this.stopPlayback();
     this.isPlaying = false;
     this.isRunning = true;
@@ -328,6 +410,11 @@ export class CustomAlgorithmPage implements AfterViewInit, OnDestroy {
     this.nlReturnValue = null;
     this.animation = null;
     this.rendererMetadata = null;
+    this.visualizationKind = 'chart';
+    this.hasSecondaryPanels = false;
+    this.stackSnapshots = null;
+    this.currentStackSnapshot = null;
+    this.hasStackOutput = false;
     this.totalSteps = 0;
     this.frameIndex = 0;
 
@@ -340,9 +427,17 @@ export class CustomAlgorithmPage implements AfterViewInit, OnDestroy {
         const nlResult = await runNlAlgorithm(this.wasmNlEngine, this.code, language);
         this.nlOutput = nlResult.output;
         this.nlReturnValue = nlResult.returnValue;
+        this.hasSecondaryPanels = nlResult.hasSecondaryPanels;
+        this.stackSnapshots = nlResult.stackSnapshots;
+        this.hasStackOutput = nlResult.output.length > 0;
         result = nlResult;
       } else {
         result = await runCustomArrayAlgorithm(this.code, language);
+        this.nlOutput = result.output ?? [];
+        this.nlReturnValue = null;
+        this.hasSecondaryPanels = result.hasSecondaryPanels ?? false;
+        this.stackSnapshots = result.stackSnapshots ?? null;
+        this.hasStackOutput = (result.output?.length ?? 0) > 0;
       }
 
       if (result.error || !result.recording) {
@@ -358,6 +453,7 @@ export class CustomAlgorithmPage implements AfterViewInit, OnDestroy {
       }
 
       this.runError = null;
+      this.visualizationKind = result.visualizationKind;
       this.executionFrames = result.execution;
       this.hasRunSuccessfully = true;
       this.animation = new FramerEngine().getAnimation(result.recording);
@@ -365,9 +461,9 @@ export class CustomAlgorithmPage implements AfterViewInit, OnDestroy {
       this.rendererMetadata = {
         documentName: translate('customAlgorithm.title', language),
         objectMetaData: [
-          result.visualizationKind === 'array2d'
-            ? ARRAY2D_METADATA_ENTRY
-            : CHART_METADATA_ENTRY,
+          CHART_METADATA_ENTRY,
+          ARRAY2D_METADATA_ENTRY,
+          GRAPH_METADATA_ENTRY,
         ],
       };
 
@@ -508,6 +604,11 @@ export class CustomAlgorithmPage implements AfterViewInit, OnDestroy {
     this.hasRunSuccessfully = false;
     this.animation = null;
     this.rendererMetadata = null;
+    this.visualizationKind = 'chart';
+    this.hasSecondaryPanels = false;
+    this.stackSnapshots = null;
+    this.currentStackSnapshot = null;
+    this.hasStackOutput = false;
     this.executionFrames = [];
     this.currentVariables = {};
     this.nlOutput = [];
@@ -533,6 +634,7 @@ export class CustomAlgorithmPage implements AfterViewInit, OnDestroy {
 
     this.activeLineNumber = frame.line;
     this.currentVariables = frame.variables;
+    this.currentStackSnapshot = this.stackSnapshots?.[clamped] ?? null;
     this.setActiveEditorLine(frame.line);
     this.changeDetectorRef.markForCheck();
   }

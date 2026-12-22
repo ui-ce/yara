@@ -6,21 +6,17 @@
   overflow: hidden;
   background-color: var(--color-background);
 
-  // Grid instead of flex specifically so the right column (viz-column)
-  // only ever spans row 1 — the same height as the editor — instead of
-  // stretching down to match the editor + Run button together. Row 2
-  // is just the button, and only exists in column 1.
   &__main-row {
     display: grid;
     grid-template-columns: minmax(320px, 40%) 1fr;
     grid-template-rows: 1fr auto;
     column-gap: 14px;
-    row-gap: 12px;
+    row-gap: 10px;
     flex: 1;
     min-height: 0;
     padding-inline-start: 12px;
     padding-inline-end: 24px;
-    padding-block: 10px;
+    padding-block: 8px;
     overflow: hidden;
 
     @media (max-width: 1050px) {
@@ -45,8 +41,6 @@
     }
   }
 
-  // Its own grid row so it never affects the right column's height —
-  // see the __main-row comment above.
   &__actions {
     grid-column: 1;
     grid-row: 2;
@@ -137,22 +131,18 @@
     overflow-wrap: anywhere;
   }
 
-  // The one container the request asked for: visualization + legend +
-  // nav controls (+ the variables card) all inside one bordered,
-  // surface-colored, centered box — the same visual treatment the
-  // editor already has on the left, so the two columns read as a
-  // matched pair.
   &__viz-surface {
     flex: 1;
     display: flex;
     flex-direction: column;
     align-items: center;
     min-height: 0;
-    gap: 12px;
-    padding: 16px;
+    gap: 8px;
+    padding: 12px 14px;
     border: 1px solid var(--color-border-subtle);
     border-radius: 4px;
     background-color: var(--color-surface);
+    overflow: hidden;
   }
 
   &__viz-surface--placeholder {
@@ -170,7 +160,7 @@
     min-width: 0;
     min-height: 0;
     flex: 1;
-    gap: 10px;
+    gap: 6px;
   }
 
   &__execution-header {
@@ -179,16 +169,334 @@
     justify-content: space-between;
     gap: 10px;
     width: 100%;
+    flex-shrink: 0;
     color: var(--color-text-primary);
+  }
+
+  &__viz-stack {
+    flex: 1 1 0;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    gap: 6px;
+    overflow: hidden;
+  }
+
+  // Real vertical Stack visualization (Call Stack & Stack variables)
+  &__stack-stage {
+    flex: 1 1 0;
+    min-height: 0;
+    width: 100%;
+    display: flex;
+    align-items: stretch;
+    justify-content: center;
+    gap: 24px;
+    padding: 8px 12px;
+    overflow: hidden;
+  }
+
+  &__stack-column {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 0;
+    width: min(340px, 100%);
+    flex: 0 1 340px;
+    gap: 6px;
+  }
+
+  &__stack-output-column {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    width: min(260px, 100%);
+    flex: 0 1 260px;
+    gap: 6px;
+  }
+
+  &__stack-header {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 0 4px;
+    flex-shrink: 0;
+  }
+
+  &__stack-title {
+    color: var(--color-text-primary);
+    font-family: 'Fira Code', 'Consolas', monospace;
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  &__stack-count {
+    padding: 2px 8px;
+    border-radius: 999px;
+    background-color: color-mix(in srgb, var(--color-text-primary) 10%, var(--color-surface));
+    color: var(--color-text-secondary);
+    font-family: 'Fira Code', 'Consolas', monospace;
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  &__stack-action-slot {
+    width: 100%;
+    height: 36px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  &__stack-mouth-label {
+    font-family: 'Fira Code', 'Consolas', monospace;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: var(--color-text-tertiary);
+  }
+
+  &__stack-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+    padding: 5px 12px;
+    border-radius: 8px;
+    font-family: 'Fira Code', 'Consolas', monospace;
+    font-size: 12px;
+    color: #ffffff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+
+    &--push {
+      background-color: var(--color-viz-active);
+      animation: algoStackPushIn 0.28s ease-out;
+    }
+
+    &--pop {
+      background-color: var(--color-viz-swapping);
+      animation: algoStackPopOut 0.32s ease-out;
+    }
+  }
+
+  &__stack-bucket {
+    flex: 1 1 0;
+    width: 100%;
+    min-height: 140px;
+    display: flex;
+    flex-direction: column-reverse;
+    justify-content: flex-start;
+    gap: 8px;
+    padding: 12px 12px 14px;
+    overflow-y: auto;
+    border-left: 3px solid color-mix(in srgb, var(--color-text-primary) 42%, transparent);
+    border-right: 3px solid color-mix(in srgb, var(--color-text-primary) 42%, transparent);
+    border-bottom: 3px solid color-mix(in srgb, var(--color-text-primary) 42%, transparent);
+    border-top: 1px dashed color-mix(in srgb, var(--color-text-primary) 18%, transparent);
+    border-radius: 0 0 14px 14px;
+    background: linear-gradient(
+      to top,
+      color-mix(in srgb, var(--color-text-primary) 7%, var(--color-surface)),
+      color-mix(in srgb, var(--color-text-primary) 2%, var(--color-surface))
+    );
+  }
+
+  &__stack-empty {
+    margin: auto;
+    padding: 10px 16px;
+    border-radius: 8px;
+    border: 1px dashed color-mix(in srgb, var(--color-text-primary) 25%, transparent);
+    color: var(--color-text-tertiary);
+    font-family: 'Fira Code', 'Consolas', monospace;
+    font-size: 12px;
+  }
+
+  &__stack-frame {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 12px;
+    border-radius: 8px;
+    border: 1.5px solid color-mix(in srgb, var(--color-text-primary) 34%, transparent);
+    background-color: color-mix(in srgb, var(--color-text-primary) 12%, var(--color-surface));
+    color: var(--color-text-primary);
+    font-family: 'Fira Code', 'Consolas', monospace;
+    font-size: 12.5px;
+    font-weight: 600;
+    transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+
+    &--top {
+      background-color: var(--color-viz-active);
+      border-color: color-mix(in srgb, var(--color-viz-active) 75%, #ffffff);
+      color: #ffffff;
+      box-shadow: 0 4px 14px color-mix(in srgb, var(--color-viz-active) 35%, transparent);
+    }
+
+    &--pushing {
+      animation: algoStackPushIn 0.28s ease-out;
+    }
+  }
+
+  &__stack-frame-index {
+    font-size: 10.5px;
+    opacity: 0.72;
+    flex-shrink: 0;
+  }
+
+  &__stack-frame-label {
+    flex: 1;
+    text-align: center;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__stack-top-tag {
+    flex-shrink: 0;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background-color: rgba(255, 255, 255, 0.22);
+    color: #ffffff;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+
+  &__stack-output-box {
+    flex: 1 1 0;
+    width: 100%;
+    min-height: 140px;
+    margin-top: 42px;
+    padding: 10px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    border-radius: 10px;
+    border: 1px solid var(--color-border-subtle);
+    background-color: var(--color-surface-container);
+  }
+
+  &__stack-output-chip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 10px;
+    border-radius: 6px;
+    border: 1px solid color-mix(in srgb, var(--color-text-primary) 24%, transparent);
+    background-color: color-mix(in srgb, var(--color-text-primary) 8%, var(--color-surface));
+    color: var(--color-text-primary);
+    font-family: 'Fira Code', 'Consolas', monospace;
+    font-size: 12px;
+    font-weight: 600;
+
+    &--new {
+      background-color: var(--color-viz-sorted);
+      border-color: var(--color-viz-sorted);
+      color: #ffffff;
+      animation: algoStackPushIn 0.25s ease-out;
+    }
+  }
+
+  &__stack-output-step {
+    opacity: 0.72;
+    font-size: 11px;
+  }
+
+  &__primary-viz {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 0;
+    width: 100%;
+    overflow: hidden;
+
+    ::ng-deep .algo-visualization-area {
+      height: 100%;
+    }
+
+    ::ng-deep web-renderer {
+      height: 100%;
+      padding: 0.25rem !important;
+      gap: 14px !important;
+    }
+  }
+
+  &__secondary-viz {
+    flex: 0 0 auto;
+    max-height: 112px;
+    min-width: 0;
+    width: 100%;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding-top: 6px;
+    border-top: 1px solid var(--color-border-subtle);
+
+    ::ng-deep web-renderer {
+      flex-direction: row !important;
+      flex-wrap: wrap;
+      justify-content: center !important;
+      align-items: flex-start !important;
+      gap: 6px 24px !important;
+      padding: 2px 4px !important;
+      height: auto !important;
+    }
+
+    ::ng-deep array-2d-renderer {
+      width: auto !important;
+      max-width: 100%;
+
+      .header {
+        padding: 0 4px 2px;
+
+        .title {
+          font-size: 12px;
+        }
+      }
+
+      .table-container {
+        padding: 2px 4px 4px;
+      }
+
+      .array2d-table {
+        border-spacing: 4px;
+
+        td {
+          min-width: 36px;
+          height: 34px !important;
+          font-size: 12px;
+
+          > span {
+            height: 34px;
+            padding: 0 10px;
+          }
+        }
+
+        td > array-2d-highlight-layer {
+          height: 34px !important;
+        }
+
+        array-2d-highlight-layer .highlight-layer {
+          padding: 0 10px !important;
+        }
+      }
+    }
   }
 
   &__variables-card {
     width: 100%;
     flex: 0 0 auto;
-    max-height: 230px;
-    min-height: 100px;
+    max-height: 150px;
+    min-height: 68px;
     overflow: auto;
-    padding: 12px 14px;
+    padding: 8px 12px;
     border-radius: 4px;
     background-color: var(--color-surface-container);
     border: 1px solid var(--color-border-subtle);
@@ -196,18 +504,15 @@
 
   &__variables-title {
     color: var(--color-text-primary);
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 600;
-    margin-bottom: 10px;
+    margin-bottom: 6px;
   }
 
-  // Chips that wrap, instead of full-width rows — short values (most
-  // of them: ints, small lists) end up several to a line rather than
-  // each eating a whole row with a huge gap before the value.
   &__variables-list {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: 6px;
   }
 
   &__variable-row {
@@ -215,7 +520,7 @@
     align-items: baseline;
     gap: 6px;
     max-width: 100%;
-    padding: 6px 10px;
+    padding: 4px 9px;
     border-radius: 999px;
     background-color: var(--color-surface);
     border: 1px solid var(--color-border-subtle);
@@ -224,8 +529,8 @@
   &__variable-name,
   &__variable-value {
     font-family: 'Fira Code', 'Consolas', monospace;
-    font-size: 12px;
-    line-height: 1.5;
+    font-size: 11.5px;
+    line-height: 1.4;
   }
 
   &__variable-name {
@@ -247,14 +552,125 @@
     font-size: 12px;
   }
 
-  algo-visualization-area {
-    flex: 1;
-    min-width: 0;
-    min-height: 0;
-    width: 100%;
+  ::ng-deep array-2d-renderer {
+    height: auto !important;
+
+    .p-card,
+    .p-card-body,
+    .p-card-content {
+      height: auto !important;
+      min-height: 0 !important;
+    }
+
+    .header {
+      padding: 2px 6px 4px;
+      justify-content: center;
+
+      .title {
+        color: var(--color-text-primary) !important;
+        font-family: 'Fira Code', 'Consolas', monospace;
+        font-size: 13px;
+        font-weight: 600;
+      }
+    }
+
+    .table-container {
+      height: auto !important;
+      overflow-x: auto;
+      padding: 2px 6px 6px;
+      justify-content: flex-start;
+    }
+
+    .array2d-table {
+      margin: 0 auto;
+      border-collapse: separate;
+      border-spacing: 5px;
+
+      td {
+        border: 1.5px solid color-mix(in srgb, var(--color-text-primary) 42%, transparent) !important;
+        border-radius: 6px;
+        min-width: 44px;
+        width: auto !important;
+        height: 40px !important;
+        padding: 0 !important;
+        white-space: nowrap;
+        color: var(--color-text-primary) !important;
+        font-family: 'Fira Code', 'Consolas', monospace;
+        font-size: 13px;
+        font-weight: 600;
+        overflow: hidden;
+
+        > span {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          width: 100%;
+          height: 40px;
+          padding: 0 12px;
+          box-sizing: border-box;
+          color: var(--color-text-primary) !important;
+          font-weight: 600;
+        }
+      }
+
+      td > array-2d-highlight-layer {
+        display: block !important;
+        width: 100% !important;
+        height: 40px !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+
+      array-2d-highlight-layer {
+        display: block !important;
+        width: 100% !important;
+        height: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+
+        .highlight-layer {
+          display: flex !important;
+          align-items: center;
+          justify-content: center;
+          width: 100% !important;
+          height: 100% !important;
+          padding: 0 12px !important;
+          box-sizing: border-box;
+          color: #ffffff !important;
+          text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+        }
+
+        span {
+          color: #ffffff !important;
+          font-weight: 700;
+        }
+      }
+    }
   }
 
   algo-visualization-legend {
     flex-shrink: 0;
+  }
+}
+
+@keyframes algoStackPushIn {
+  from {
+    opacity: 0.25;
+    transform: translateY(-14px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes algoStackPopOut {
+  from {
+    opacity: 0.35;
+    transform: translateY(12px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
   }
 }
