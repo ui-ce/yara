@@ -1,0 +1,169 @@
+<section class="admin-algos">
+  <header class="admin-algos__header">
+    <div>
+      <h1 class="admin-algos__title">Algorithms Moderation & Catalog</h1>
+      <p class="admin-algos__subtitle">
+        Review user-submitted algorithms, manage tags, seed built-in algorithms, or export as plain text.
+      </p>
+    </div>
+
+    <div class="admin-algos__header-actions">
+      <button
+        type="button"
+        class="admin-algos__btn admin-algos__btn--secondary"
+        [disabled]="isSeeding"
+        (click)="seedBuiltins()"
+      >
+        {{ isSeeding ? 'Seeding...' : 'Seed Built-ins' }}
+      </button>
+      <button
+        type="button"
+        class="admin-algos__btn admin-algos__btn--secondary"
+        [disabled]="records.length === 0"
+        (click)="exportCurrentAsText()"
+      >
+        Export .txt
+      </button>
+      <button
+        type="button"
+        class="admin-algos__btn admin-algos__btn--secondary"
+        [disabled]="isLoading"
+        (click)="load()"
+      >
+        Refresh
+      </button>
+    </div>
+  </header>
+
+  <div class="admin-algos__tabs">
+    @for (tab of statusTabs; track tab.value) {
+      <button
+        type="button"
+        class="admin-algos__tab"
+        [class.admin-algos__tab--active]="statusFilter === tab.value"
+        (click)="setFilter(tab.value)"
+      >
+        {{ tab.label }}
+      </button>
+    }
+  </div>
+
+  @if (bannerMessage) {
+    <div class="admin-algos__banner admin-algos__banner--ok">
+      {{ bannerMessage }}
+    </div>
+  }
+
+  @if (errorMessage) {
+    <div class="admin-algos__banner admin-algos__banner--err">
+      <strong>Error:</strong> {{ errorMessage }}
+      <span class="admin-algos__hint">
+        (Make sure <code>docs/database/schema-algorithms.sql</code> has been executed in Supabase / Admin SQL.)
+      </span>
+    </div>
+  }
+
+  @if (isLoading) {
+    <p class="admin-algos__empty">Loading algorithms...</p>
+  } @else if (records.length === 0) {
+    <p class="admin-algos__empty">
+      No algorithms found with status "{{ statusFilter }}".
+    </p>
+  } @else {
+    <div class="admin-algos__list">
+      @for (item of records; track item.id) {
+        <article class="admin-algos__card">
+          <div class="admin-algos__card-top">
+            <div class="admin-algos__titles">
+              <span class="admin-algos__name">{{ item.titleEn }}</span>
+              @if (item.titleFa && item.titleFa !== item.titleEn) {
+                <span class="admin-algos__name-fa" dir="rtl">{{ item.titleFa }}</span>
+              }
+            </div>
+
+            <div class="admin-algos__badges">
+              <span class="admin-algos__badge admin-algos__badge--status" [attr.data-status]="item.status">
+                {{ item.status }}
+              </span>
+              <span class="admin-algos__badge">{{ item.engineMode === 'nl' ? 'NL Engine' : 'Python' }}</span>
+              <span class="admin-algos__badge">{{ item.visualizationKind }}</span>
+              <span class="admin-algos__badge">{{ item.difficulty }}</span>
+              @if (item.isBuiltin) {
+                <span class="admin-algos__badge admin-algos__badge--builtin">built-in</span>
+              }
+            </div>
+          </div>
+
+          <div class="admin-algos__meta">
+            <span>Author: <strong>{{ item.authorName }}</strong></span>
+            <span>Created: {{ item.createdAt | date: 'medium' }}</span>
+            @if (item.slug) {
+              <span>Slug: <code>{{ item.slug }}</code></span>
+            }
+          </div>
+
+          @if (item.descriptionEn || item.descriptionFa) {
+            <div class="admin-algos__descriptions">
+              @if (item.descriptionEn) {
+                <p>{{ item.descriptionEn }}</p>
+              }
+              @if (item.descriptionFa) {
+                <p dir="rtl">{{ item.descriptionFa }}</p>
+              }
+            </div>
+          }
+
+          @if (item.tags.length > 0) {
+            <div class="admin-algos__tags">
+              @for (tag of item.tags; track tag) {
+                <span class="admin-algos__tag">#{{ tagLabel(tag) }}</span>
+              }
+            </div>
+          }
+
+          <pre class="admin-algos__code" dir="ltr"><code>{{ item.sourceCode }}</code></pre>
+
+          <div class="admin-algos__controls">
+            <input
+              type="text"
+              class="admin-algos__note-input"
+              placeholder="Optional review note (visible to submitter)..."
+              [(ngModel)]="reviewNotes[item.id]"
+            />
+
+            <div class="admin-algos__action-buttons">
+              @if (item.status !== 'approved') {
+                <button
+                  type="button"
+                  class="admin-algos__btn admin-algos__btn--approve"
+                  [disabled]="busyId === item.id"
+                  (click)="review(item, 'approved')"
+                >
+                  Approve
+                </button>
+              }
+              @if (item.status !== 'rejected') {
+                <button
+                  type="button"
+                  class="admin-algos__btn admin-algos__btn--reject"
+                  [disabled]="busyId === item.id"
+                  (click)="review(item, 'rejected')"
+                >
+                  Reject
+                </button>
+              }
+              <button
+                type="button"
+                class="admin-algos__btn admin-algos__btn--danger"
+                [disabled]="busyId === item.id"
+                (click)="remove(item)"
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+        </article>
+      }
+    </div>
+  }
+</section>

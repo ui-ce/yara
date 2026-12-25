@@ -1,0 +1,269 @@
+.admin-algos {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px 24px;
+  color: var(--color-text-primary);
+
+  &__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  &__title {
+    margin: 0 0 4px;
+    font-size: 20px;
+    font-weight: 700;
+  }
+
+  &__subtitle {
+    margin: 0;
+    font-size: 13px;
+    color: var(--color-text-secondary);
+  }
+
+  &__header-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  &__tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    border-bottom: 1px solid var(--color-border-subtle);
+    padding-bottom: 10px;
+  }
+
+  &__tab {
+    padding: 6px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--color-border-subtle);
+    background-color: var(--color-surface);
+    color: var(--color-text-secondary);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+
+    &--active {
+      border-color: var(--color-viz-active);
+      background-color: color-mix(in srgb, var(--color-viz-active) 16%, var(--color-surface));
+      color: var(--color-text-primary);
+    }
+  }
+
+  &__banner {
+    padding: 10px 14px;
+    border-radius: 6px;
+    font-size: 13px;
+
+    &--ok {
+      border: 1px solid var(--color-viz-sorted);
+      background-color: color-mix(in srgb, var(--color-viz-sorted) 12%, var(--color-surface));
+    }
+
+    &--err {
+      border: 1px solid var(--color-text-error);
+      background-color: color-mix(in srgb, var(--color-text-error) 12%, var(--color-surface));
+    }
+  }
+
+  &__hint {
+    margin-inline-start: 6px;
+    opacity: 0.85;
+  }
+
+  &__empty {
+    margin: 24px 0;
+    color: var(--color-text-tertiary);
+    font-size: 14px;
+  }
+
+  &__list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  &__card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 16px;
+    border-radius: 8px;
+    border: 1px solid var(--color-border-subtle);
+    background-color: var(--color-surface);
+  }
+
+  &__card-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  &__titles {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 10px;
+  }
+
+  &__name {
+    font-size: 16px;
+    font-weight: 700;
+  }
+
+  &__name-fa {
+    font-size: 14px;
+    color: var(--color-text-secondary);
+  }
+
+  &__badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  &__badge {
+    padding: 2px 9px;
+    border-radius: 999px;
+    border: 1px solid var(--color-border-subtle);
+    background-color: var(--color-surface-container);
+    font-family: 'Fira Code', 'Consolas', monospace;
+    font-size: 11px;
+    color: var(--color-text-secondary);
+
+    &--builtin {
+      border-color: var(--color-viz-active);
+      color: var(--color-viz-active);
+    }
+
+    &--status[data-status='approved'] {
+      border-color: var(--color-viz-sorted);
+      color: var(--color-viz-sorted);
+    }
+
+    &--status[data-status='pending'] {
+      border-color: var(--color-viz-comparing);
+      color: var(--color-viz-comparing);
+    }
+
+    &--status[data-status='rejected'] {
+      border-color: var(--color-viz-swapping);
+      color: var(--color-viz-swapping);
+    }
+  }
+
+  &__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    font-size: 12px;
+    color: var(--color-text-tertiary);
+  }
+
+  &__descriptions {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 13px;
+    color: var(--color-text-secondary);
+
+    p {
+      margin: 0;
+    }
+  }
+
+  &__tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  &__tag {
+    padding: 2px 8px;
+    border-radius: 4px;
+    background-color: color-mix(in srgb, var(--color-viz-active) 12%, var(--color-surface));
+    color: var(--color-text-primary);
+    font-family: 'Fira Code', 'Consolas', monospace;
+    font-size: 11.5px;
+  }
+
+  &__code {
+    margin: 0;
+    padding: 12px 14px;
+    max-height: 240px;
+    overflow: auto;
+    border-radius: 6px;
+    border: 1px solid var(--color-border-subtle);
+    background-color: var(--color-surface-container);
+    font-family: 'Fira Code', 'Consolas', monospace;
+    font-size: 12px;
+    line-height: 1.55;
+  }
+
+  &__controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+
+  &__note-input {
+    flex: 1 1 240px;
+    padding: 7px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--color-border-subtle);
+    background-color: var(--color-surface-container);
+    color: var(--color-text-primary);
+    font-size: 12.5px;
+  }
+
+  &__action-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  &__btn {
+    padding: 7px 14px;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    &--secondary {
+      border-color: var(--color-border-subtle);
+      background-color: var(--color-surface-container);
+      color: var(--color-text-primary);
+    }
+
+    &--approve {
+      background-color: var(--color-viz-sorted);
+      color: #ffffff;
+    }
+
+    &--reject {
+      background-color: var(--color-viz-comparing);
+      color: #ffffff;
+    }
+
+    &--danger {
+      border-color: var(--color-text-error);
+      background-color: transparent;
+      color: var(--color-text-error);
+    }
+  }
+}

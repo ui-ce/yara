@@ -29,6 +29,7 @@ export class AdminShell {
     { label: 'Questions', icon: '❓', route: '/admin/questions' },
     { label: 'Content', icon: '📄', route: '/admin/content' },
     { label: 'Tables', icon: '🗂️', route: '/admin/tables' },
+    { label: 'Algorithms', icon: '🧩', route: '/admin/algorithms' },
     { label: 'SQL', icon: '⌘', route: '/admin/sql' },
   ];
 
