@@ -131,111 +131,27 @@
             </div>
 
             <div class="algo-custom-page__viz-stack">
-              @if (currentStackSnapshot) {
-                <div class="algo-custom-page__stack-stage" dir="ltr">
-                  <div class="algo-custom-page__stack-column">
-                    <div class="algo-custom-page__stack-header">
-                      <span class="algo-custom-page__stack-title">
-                        {{ currentStackSnapshot.title }}
-                      </span>
-                      <span class="algo-custom-page__stack-count">
-                        {{ stackSizeLabel }}: {{ currentStackSnapshot.frames.length }}
-                      </span>
-                    </div>
+              <algo-visualization-area
+                class="algo-custom-page__primary-viz"
+                [animation]="animation"
+                [rendererMetadata]="rendererMetadata"
+                [frameIndex]="frameIndex"
+                [includeTypes]="primaryIncludeTypes"
+                [hasPlayer]="false"
+                [showTitle]="false"
+              />
 
-                    <div class="algo-custom-page__stack-action-slot">
-                      @for (ev of activePopEvents; track ev.id) {
-                        <div class="algo-custom-page__stack-action algo-custom-page__stack-action--pop">
-                          <span>↑ pop</span>
-                          <strong>{{ ev.label }}</strong>
-                        </div>
-                      }
-                      @for (ev of activePushEvents; track ev.id) {
-                        <div class="algo-custom-page__stack-action algo-custom-page__stack-action--push">
-                          <span>↓</span>
-                          <strong>{{ ev.label }}</strong>
-                        </div>
-                      }
-                      @if (activePopEvents.length === 0 && activePushEvents.length === 0) {
-                        <span class="algo-custom-page__stack-mouth-label">
-                          {{ currentStackSnapshot.justPrinted ? ('✓ ' + currentStackSnapshot.opLabel) : 'TOP (LIFO)' }}
-                        </span>
-                      }
-                    </div>
-
-                    <div class="algo-custom-page__stack-bucket">
-                      @if (currentStackSnapshot.frames.length === 0) {
-                        <div class="algo-custom-page__stack-empty">
-                          {{ emptyStackLabel }}
-                        </div>
-                      } @else {
-                        @for (item of currentStackSnapshot.frames; track item.id; let idx = $index; let isLast = $last) {
-                          <div
-                            class="algo-custom-page__stack-frame"
-                            [class.algo-custom-page__stack-frame--top]="isLast"
-                            [class.algo-custom-page__stack-frame--pushing]="isLast && currentStackSnapshot.op === 'push'"
-                          >
-                            <span class="algo-custom-page__stack-frame-index">#{{ idx }}</span>
-                            <span class="algo-custom-page__stack-frame-label">{{ item.label }}</span>
-                            @if (isLast) {
-                              <span class="algo-custom-page__stack-top-tag">TOP</span>
-                            }
-                          </div>
-                        }
-                      }
-                    </div>
-                  </div>
-
-                  @if (hasStackOutput) {
-                    <div class="algo-custom-page__stack-output-column">
-                      <div class="algo-custom-page__stack-header">
-                        <span class="algo-custom-page__stack-title">{{ outputLabel }}</span>
-                        <span class="algo-custom-page__stack-count">
-                          {{ currentStackSnapshot.output.length }}
-                        </span>
-                      </div>
-
-                      <div class="algo-custom-page__stack-output-box">
-                        @if (currentStackSnapshot.output.length === 0) {
-                          <span class="algo-custom-page__stack-empty">—</span>
-                        } @else {
-                          @for (outLine of currentStackSnapshot.output; track $index; let isLast = $last) {
-                            <div
-                              class="algo-custom-page__stack-output-chip"
-                              [class.algo-custom-page__stack-output-chip--new]="isLast && currentStackSnapshot.justPrinted"
-                            >
-                              <span class="algo-custom-page__stack-output-step">{{ $index + 1 }}.</span>
-                              <span>{{ outLine }}</span>
-                            </div>
-                          }
-                        }
-                      </div>
-                    </div>
-                  }
-                </div>
-              } @else {
+              @if (hasSecondaryPanels && secondaryIncludeTypes) {
                 <algo-visualization-area
-                  class="algo-custom-page__primary-viz"
+                  class="algo-custom-page__secondary-viz"
                   [animation]="animation"
                   [rendererMetadata]="rendererMetadata"
                   [frameIndex]="frameIndex"
-                  [includeTypes]="primaryIncludeTypes"
+                  [includeTypes]="secondaryIncludeTypes"
+                  [compact]="true"
                   [hasPlayer]="false"
                   [showTitle]="false"
                 />
-
-                @if (hasSecondaryPanels && secondaryIncludeTypes) {
-                  <algo-visualization-area
-                    class="algo-custom-page__secondary-viz"
-                    [animation]="animation"
-                    [rendererMetadata]="rendererMetadata"
-                    [frameIndex]="frameIndex"
-                    [includeTypes]="secondaryIncludeTypes"
-                    [compact]="true"
-                    [hasPlayer]="false"
-                    [showTitle]="false"
-                  />
-                }
               }
             </div>
 

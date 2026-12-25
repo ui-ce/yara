@@ -39,13 +39,14 @@ import {
   ARRAY2D_METADATA_ENTRY,
   CHART_METADATA_ENTRY,
   GRAPH_METADATA_ENTRY,
+  STACK_METADATA_ENTRY,
   runCustomArrayAlgorithm,
   type CustomRunError,
   type CustomRunResult,
   type PythonExecutionFrame,
   type VisualizationKind,
 } from '../../algorithm/custom-algorithm-runner';
-import { runNlAlgorithm, type NlStackSnapshot } from '../../algorithm/nl-algorithm-runner';
+import { runNlAlgorithm } from '../../algorithm/nl-algorithm-runner';
 
 import { basicSetup } from 'codemirror';
 import { python } from '@codemirror/lang-python';
@@ -218,9 +219,6 @@ export class CustomAlgorithmPage implements AfterViewInit, OnDestroy {
   protected rendererMetadata: RendererMetadata | null = null;
   protected visualizationKind: VisualizationKind = 'chart';
   protected hasSecondaryPanels = false;
-  protected stackSnapshots: NlStackSnapshot[] | null = null;
-  protected currentStackSnapshot: NlStackSnapshot | null = null;
-  protected hasStackOutput = false;
   protected frameIndex = 0;
   protected totalSteps = 0;
   protected isPlaying = false;
@@ -351,36 +349,15 @@ export class CustomAlgorithmPage implements AfterViewInit, OnDestroy {
     });
   }
 
-  protected get activePopEvents(): Array<{ id: number; label: string }> {
-    if (this.currentStackSnapshot?.op === 'pop' && this.currentStackSnapshot.poppedLabel) {
-      return [
-        {
-          id: this.currentStackSnapshot.opId,
-          label: this.currentStackSnapshot.poppedLabel,
-        },
-      ];
-    }
-    return [];
-  }
-
-  protected get activePushEvents(): Array<{ id: number; label: string }> {
-    if (this.currentStackSnapshot?.op === 'push' && this.currentStackSnapshot.opLabel) {
-      return [
-        {
-          id: this.currentStackSnapshot.opId,
-          label: this.currentStackSnapshot.opLabel,
-        },
-      ];
-    }
-    return [];
-  }
-
   protected get primaryIncludeTypes(): string[] {
     if (this.visualizationKind === 'graph') {
       return ['Graph'];
     }
     if (this.visualizationKind === 'chart') {
       return ['Chart'];
+    }
+    if (this.visualizationKind === 'stack') {
+      return ['Stack'];
     }
     return ['Array2D'];
   }
@@ -392,7 +369,7 @@ export class CustomAlgorithmPage implements AfterViewInit, OnDestroy {
     if (this.visualizationKind === 'graph') {
       return ['Array2D', 'Chart'];
     }
-    if (this.visualizationKind === 'chart') {
+    if (this.visualizationKind === 'chart' || this.visualizationKind === 'stack') {
       return ['Array2D'];
     }
     return null;
@@ -400,7 +377,7 @@ export class CustomAlgorithmPage implements AfterViewInit, OnDestroy {
 
   protected get legendItems(): LegendItem[] {
     const language = this.languageService.currentLanguage();
-    if (this.stackSnapshots !== null) {
+    if (this.visualizationKind === 'stack') {
       return [
         { label: this.isFa ? 'در پشته' : 'In Stack', colorToken: 'viz-default' },
         { label: this.isFa ? 'Push / رأس پشته' : 'Push / Top', colorToken: 'viz-active' },
@@ -584,9 +561,6 @@ export class CustomAlgorithmPage implements AfterViewInit, OnDestroy {
     this.rendererMetadata = null;
     this.visualizationKind = 'chart';
     this.hasSecondaryPanels = false;
-    this.stackSnapshots = null;
-    this.currentStackSnapshot = null;
-    this.hasStackOutput = false;
     this.totalSteps = 0;
     this.frameIndex = 0;
 
@@ -600,16 +574,12 @@ export class CustomAlgorithmPage implements AfterViewInit, OnDestroy {
         this.nlOutput = nlResult.output;
         this.nlReturnValue = nlResult.returnValue;
         this.hasSecondaryPanels = nlResult.hasSecondaryPanels;
-        this.stackSnapshots = nlResult.stackSnapshots;
-        this.hasStackOutput = nlResult.output.length > 0;
         result = nlResult;
       } else {
         result = await runCustomArrayAlgorithm(this.code, language);
         this.nlOutput = result.output ?? [];
         this.nlReturnValue = null;
         this.hasSecondaryPanels = result.hasSecondaryPanels ?? false;
-        this.stackSnapshots = result.stackSnapshots ?? null;
-        this.hasStackOutput = (result.output?.length ?? 0) > 0;
       }
 
       if (result.error || !result.recording) {
@@ -636,6 +606,14 @@ export class CustomAlgorithmPage implements AfterViewInit, OnDestroy {
           CHART_METADATA_ENTRY,
           ARRAY2D_METADATA_ENTRY,
           GRAPH_METADATA_ENTRY,
+          {
+            ...STACK_METADATA_ENTRY,
+            metadata: {
+              ...STACK_METADATA_ENTRY.metadata,
+              emptyLabel: this.emptyStackLabel,
+              sizeLabel: this.stackSizeLabel,
+            },
+          },
         ],
       };
 
@@ -837,9 +815,6 @@ export class CustomAlgorithmPage implements AfterViewInit, OnDestroy {
     this.rendererMetadata = null;
     this.visualizationKind = 'chart';
     this.hasSecondaryPanels = false;
-    this.stackSnapshots = null;
-    this.currentStackSnapshot = null;
-    this.hasStackOutput = false;
     this.executionFrames = [];
     this.currentVariables = {};
     this.nlOutput = [];
@@ -865,7 +840,6 @@ export class CustomAlgorithmPage implements AfterViewInit, OnDestroy {
 
     this.activeLineNumber = frame.line;
     this.currentVariables = frame.variables;
-    this.currentStackSnapshot = this.stackSnapshots?.[clamped] ?? null;
     this.setActiveEditorLine(frame.line);
     this.changeDetectorRef.markForCheck();
   }

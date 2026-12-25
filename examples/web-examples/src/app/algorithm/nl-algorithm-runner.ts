@@ -7,6 +7,7 @@ import {
   GraphRecorder,
   RecorderEngine,
   Recording,
+  StackRecorder,
 } from '@algorithm-visualizer/typescript-recorder';
 import type { Language } from '../core/services/language.service';
 import type { NlValue, TraceEvent } from '../core/models/nl-engine.model';
@@ -17,28 +18,11 @@ import type {
   VisualizationKind,
 } from './custom-algorithm-runner';
 
-export interface NlStackFrameItem {
-  id: number;
-  label: string;
-}
-
-export interface NlStackSnapshot {
-  opId: number;
-  title: string;
-  frames: NlStackFrameItem[];
-  op: 'idle' | 'push' | 'pop';
-  opLabel: string | null;
-  poppedLabel: string | null;
-  output: string[];
-  justPrinted: boolean;
-}
-
 export interface NlRunResult extends CustomRunResult {
   output: string[];
   returnValue: NlValue | null;
   steps: number;
   hasSecondaryPanels: boolean;
-  stackSnapshots: NlStackSnapshot[] | null;
 }
 
 const MAX_ENGINE_STEPS = 10_000;
@@ -962,8 +946,8 @@ function buildNlArray2dFallbackRecording(
 ): {
   recording: Recording;
   execution: PythonExecutionFrame[];
+  visualizationKind: VisualizationKind;
   hasSecondaryPanels: boolean;
-  stackSnapshots: NlStackSnapshot[] | null;
 } {
   const recorderEngine = new RecorderEngine();
   const hasCalls = events.some((e) => e.action.type === 'call');
@@ -988,11 +972,24 @@ function buildNlArray2dFallbackRecording(
   recorderEngine.beginGroup();
 
   const varTrackers = new Map<string, { kind: 'list' | 'map'; tracker: ArrayPanelTracker }>();
-  let callStackTracker: ArrayPanelTracker | null = null;
+  let stackRecorder: StackRecorder | null = null;
   let outputTracker: ArrayPanelTracker | null = null;
   let stateTracker: ArrayPanelTracker | null = null;
 
-  if (hasStructuredVars) {
+  if (useRealStackView) {
+    stackRecorder = new StackRecorder(
+      recorderEngine,
+      { name: stackTitle, items: [] },
+      isPureStackList ? `nl-stack-${lists[0].name}` : 'nl-call-stack',
+    );
+    if (hasPrints) {
+      outputTracker = new ArrayPanelTracker(
+        recorderEngine,
+        language === 'fa' ? 'خروجی (Output)' : 'Output',
+        'nl-output-trace',
+      );
+    }
+  } else if (hasStructuredVars) {
     const specs: Array<{ name: string; kind: 'list' | 'map' }> = [
       ...lists.map((l) => ({ name: l.name, kind: 'list' as const })),
       ...maps.map((name) => ({ name, kind: 'map' as const })),
@@ -1003,15 +1000,6 @@ function buildNlArray2dFallbackRecording(
         kind: spec.kind,
         tracker: new ArrayPanelTracker(recorderEngine, spec.name, `nl-arr-${spec.name}`),
       });
-    }
-  } else if (hasCalls) {
-    callStackTracker = new ArrayPanelTracker(recorderEngine, stackTitle, 'nl-call-stack');
-    if (hasPrints) {
-      outputTracker = new ArrayPanelTracker(
-        recorderEngine,
-        language === 'fa' ? 'خروجی (Output)' : 'Output',
-        'nl-output-trace',
-      );
     }
   } else {
     stateTracker = new ArrayPanelTracker(
@@ -1034,34 +1022,13 @@ function buildNlArray2dFallbackRecording(
     { line: null, variables: {}, array: [], changedIndices: [], changeType: 'none' },
   ];
 
-  const stackSnapshots: NlStackSnapshot[] | null = useRealStackView
-    ? [
-        {
-          opId: 0,
-          title: stackTitle,
-          frames: [],
-          op: 'idle',
-          opLabel: null,
-          poppedLabel: null,
-          output: [],
-          justPrinted: false,
-        },
-      ]
-    : null;
-
-  const callStack: string[] = [];
-  const stackItems: NlStackFrameItem[] = [];
+  const stackLabels: string[] = [];
   const printedLines: string[] = [];
-  let nextFrameId = 1;
-  let opCounter = 1;
+  let nextItemId = 1;
 
   for (const event of events) {
     recorderEngine.beginGroup();
     let changed = false;
-
-    let snapOp: 'idle' | 'push' | 'pop' = 'idle';
-    let snapOpLabel: string | null = null;
-    let snapPoppedLabel: string | null = null;
     let justPrinted = false;
 
     if (event.action.type === 'print') {
@@ -1069,7 +1036,83 @@ function buildNlArray2dFallbackRecording(
       justPrinted = true;
     }
 
-    if (hasStructuredVars) {
+    if (stackRecorder) {
+      if (isPureStackList) {
+        const listName = lists[0].name;
+        if (event.action.type === 'push' && event.action.list === listName) {
+          const label = formatCellValue(event.action.value);
+          stackLabels.push(label);
+          stackRecorder.push({ id: `nl-st-${nextItemId++}`, label });
+          changed = true;
+        } else if (event.action.type === 'pop' && event.action.list === listName) {
+          stackLabels.pop();
+          const label = formatCellValue(event.action.value);
+          stackRecorder.pop({ label });
+          changed = true;
+        } else {
+          const raw = event.env[listName];
+          let rebuilt = false;
+          if (Array.isArray(raw)) {
+            const labels = raw.slice(0, MAX_VISIBLE_CELLS).map(formatCellValue);
+            const same =
+              labels.length === stackLabels.length &&
+              labels.every((lbl, i) => lbl === stackLabels[i]);
+            if (!same) {
+              stackLabels.length = 0;
+              stackRecorder.clear();
+              for (const lbl of labels) {
+                stackLabels.push(lbl);
+                stackRecorder.push({ id: `nl-st-${nextItemId++}`, label: lbl });
+              }
+              stackRecorder.setOperation({ kind: 'idle' });
+              changed = true;
+              rebuilt = true;
+            }
+          }
+          if (!rebuilt) {
+            if (event.action.type === 'print') {
+              stackRecorder.setOperation({ kind: 'idle', label: `✓ print ${event.action.text}` });
+              changed = true;
+            } else {
+              stackRecorder.setOperation({ kind: 'idle' });
+            }
+          }
+        }
+      } else {
+        if (event.action.type === 'call') {
+          const argsText = event.action.args.map(formatCellValue).join(', ');
+          const label = `${event.action.name}(${argsText})`;
+          stackLabels.push(label);
+          stackRecorder.push({ id: `nl-cs-${nextItemId++}`, label });
+          changed = true;
+        } else if (event.action.type === 'return') {
+          const poppedFrame = stackLabels.pop();
+          const retSuffix =
+            event.action.value !== null ? ` → ${formatCellValue(event.action.value)}` : '';
+          const popLabel = poppedFrame
+            ? `${poppedFrame}${retSuffix}`
+            : retSuffix
+              ? `return${retSuffix}`
+              : undefined;
+          stackRecorder.pop({ label: popLabel });
+          changed = true;
+        } else if (event.action.type === 'print') {
+          stackRecorder.setOperation({ kind: 'idle', label: `✓ print ${event.action.text}` });
+          changed = true;
+        } else {
+          stackRecorder.setOperation({ kind: 'idle' });
+        }
+      }
+
+      if (outputTracker) {
+        const visible = printedLines.slice(-MAX_VISIBLE_CELLS);
+        outputTracker.update(
+          visible,
+          justPrinted && visible.length > 0 ? [visible.length - 1] : [],
+          'sorted',
+        );
+      }
+    } else if (hasStructuredVars) {
       for (const [name, entry] of varTrackers.entries()) {
         const raw = event.env[name];
         const cells =
@@ -1085,79 +1128,7 @@ function buildNlArray2dFallbackRecording(
           changed = true;
         }
       }
-
-      if (isPureStackList) {
-        const listName = lists[0].name;
-        if (event.action.type === 'push' && event.action.list === listName) {
-          const label = formatCellValue(event.action.value);
-          stackItems.push({ id: nextFrameId++, label });
-          snapOp = 'push';
-          snapOpLabel = `push ${label}`;
-          changed = true;
-        } else if (event.action.type === 'pop' && event.action.list === listName) {
-          stackItems.pop();
-          const label = formatCellValue(event.action.value);
-          snapOp = 'pop';
-          snapPoppedLabel = label;
-          snapOpLabel = `pop ${label}`;
-          changed = true;
-        } else {
-          const raw = event.env[listName];
-          if (Array.isArray(raw)) {
-            const labels = raw.slice(0, MAX_VISIBLE_CELLS).map(formatCellValue);
-            const same =
-              labels.length === stackItems.length &&
-              labels.every((lbl, i) => lbl === stackItems[i].label);
-            if (!same) {
-              stackItems.length = 0;
-              for (const lbl of labels) {
-                stackItems.push({ id: nextFrameId++, label: lbl });
-              }
-            }
-          }
-        }
-      }
     } else {
-      if (callStackTracker) {
-        let stackTag: 'active' | 'sorted' = 'active';
-        let highlightTop: number[] | undefined;
-
-        if (event.action.type === 'call') {
-          const argsText = event.action.args.map(formatCellValue).join(', ');
-          const label = `${event.action.name}(${argsText})`;
-          callStack.push(label);
-          stackItems.push({ id: nextFrameId++, label });
-          highlightTop = [callStack.length - 1];
-          snapOp = 'push';
-          snapOpLabel = `push ${label}`;
-          changed = true;
-        } else if (event.action.type === 'return') {
-          const poppedFrame = stackItems.pop();
-          if (callStack.length > 0) {
-            callStack.pop();
-          }
-          if (callStack.length > 0) {
-            highlightTop = [callStack.length - 1];
-            stackTag = 'sorted';
-          }
-          const retSuffix =
-            event.action.value !== null ? ` → ${formatCellValue(event.action.value)}` : '';
-          snapPoppedLabel = poppedFrame
-            ? `${poppedFrame.label}${retSuffix}`
-            : retSuffix
-              ? `return${retSuffix}`
-              : null;
-          snapOp = 'pop';
-          snapOpLabel = snapPoppedLabel ? `pop ${snapPoppedLabel}` : 'pop';
-          changed = true;
-        } else if (event.action.type === 'print') {
-          snapOpLabel = `print ${event.action.text}`;
-          changed = true;
-        }
-
-        callStackTracker.update(callStack, highlightTop, stackTag);
-      }
-
       if (stateTracker) {
         const entries = Object.entries(event.env)
           .slice(0, MAX_VISIBLE_CELLS)
@@ -1170,12 +1141,11 @@ function buildNlArray2dFallbackRecording(
 
       if (outputTracker) {
         const visible = printedLines.slice(-MAX_VISIBLE_CELLS);
-        if (justPrinted) {
-          changed = true;
-          outputTracker.update(visible, [visible.length - 1], 'sorted');
-        } else {
-          outputTracker.update(visible, [], 'sorted');
-        }
+        outputTracker.update(
+          visible,
+          justPrinted && visible.length > 0 ? [visible.length - 1] : [],
+          'sorted',
+        );
       }
     }
 
@@ -1188,26 +1158,13 @@ function buildNlArray2dFallbackRecording(
       changedIndices: [],
       changeType: changed ? 'active' : 'none',
     });
-
-    if (stackSnapshots) {
-      stackSnapshots.push({
-        opId: opCounter++,
-        title: stackTitle,
-        frames: stackItems.map((item) => ({ ...item })),
-        op: snapOp,
-        opLabel: snapOpLabel,
-        poppedLabel: snapPoppedLabel,
-        output: printedLines.slice(-MAX_VISIBLE_CELLS),
-        justPrinted,
-      });
-    }
   }
 
   return {
     recording: recorderEngine.getRecording(),
     execution,
-    hasSecondaryPanels: false,
-    stackSnapshots,
+    visualizationKind: useRealStackView ? 'stack' : 'array2d',
+    hasSecondaryPanels: useRealStackView && Boolean(outputTracker),
   };
 }
 
@@ -1224,7 +1181,6 @@ export async function runNlAlgorithm(
       execution: [],
       visualizationKind: 'chart',
       hasSecondaryPanels: false,
-      stackSnapshots: null,
       output: [],
       returnValue: null,
       steps: 0,
@@ -1246,7 +1202,6 @@ export async function runNlAlgorithm(
       execution: [],
       visualizationKind: 'chart',
       hasSecondaryPanels: false,
-      stackSnapshots: null,
       output: [],
       returnValue: null,
       steps: 0,
@@ -1268,7 +1223,6 @@ export async function runNlAlgorithm(
         execution: built.execution,
         visualizationKind: 'graph',
         hasSecondaryPanels: built.hasSecondaryPanels,
-        stackSnapshots: null,
         output: response.result.output,
         returnValue: response.result.return_value,
         steps: response.result.steps,
@@ -1294,7 +1248,6 @@ export async function runNlAlgorithm(
         execution: built.execution,
         visualizationKind: 'chart',
         hasSecondaryPanels: built.hasSecondaryPanels,
-        stackSnapshots: null,
         output: response.result.output,
         returnValue: response.result.return_value,
         steps: response.result.steps,
@@ -1306,9 +1259,8 @@ export async function runNlAlgorithm(
     return {
       recording: built.recording,
       execution: built.execution,
-      visualizationKind: 'array2d',
+      visualizationKind: built.visualizationKind,
       hasSecondaryPanels: built.hasSecondaryPanels,
-      stackSnapshots: built.stackSnapshots,
       output: response.result.output,
       returnValue: response.result.return_value,
       steps: response.result.steps,
@@ -1320,7 +1272,6 @@ export async function runNlAlgorithm(
       execution: [],
       visualizationKind: 'chart',
       hasSecondaryPanels: false,
-      stackSnapshots: null,
       output: response.result.output,
       returnValue: response.result.return_value,
       steps: response.result.steps,

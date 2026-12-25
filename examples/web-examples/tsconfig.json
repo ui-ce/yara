@@ -12,7 +12,9 @@
     "importHelpers": true,
     "target": "ES2022",
     "module": "preserve",
-    "types": ["node"],
+    "types": [
+      "node"
+    ],
     "paths": {
       "@algorithm-visualizer/typescript-framer": [
         "../../dist/@algorithm-visualizer/typescript-framer"
@@ -20,13 +22,11 @@
       "@algorithm-visualizer/typescript-recorder": [
         "../../dist/@algorithm-visualizer/typescript-recorder"
       ],
-      "@algorithm-visualizer/typescript-angular-renderer": [
-        "../../dist/@algorithm-visualizer/typescript-angular-renderer"
-      ],
       "@algorithm-visualizer/typescript-latex-renderer": [
         "../../modules/renderer/typescript-latex-renderer/src"
       ]
-    }
+    },
+    "preserveSymlinks": true
   },
   "angularCompilerOptions": {
     "enableI18nLegacyMessageIdFormat": false,

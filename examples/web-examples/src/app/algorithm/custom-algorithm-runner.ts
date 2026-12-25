@@ -7,11 +7,11 @@ import {
   GraphRecorder,
   RecorderEngine,
   Recording,
+  StackRecorder,
 } from '@algorithm-visualizer/typescript-recorder';
 import type { Language } from '../core/services/language.service';
-import type { NlStackFrameItem, NlStackSnapshot } from './nl-algorithm-runner';
 
-export type VisualizationKind = 'chart' | 'array2d' | 'graph';
+export type VisualizationKind = 'chart' | 'array2d' | 'graph' | 'stack';
 
 export interface PythonExecutionFrame {
   line: number | null;
@@ -31,7 +31,6 @@ export interface CustomRunResult {
   execution: PythonExecutionFrame[];
   visualizationKind: VisualizationKind;
   hasSecondaryPanels?: boolean;
-  stackSnapshots?: NlStackSnapshot[] | null;
   output?: string[];
   error: CustomRunError | null;
 }
@@ -104,6 +103,21 @@ const GRAPH_METADATA_ENTRY = {
       { tag: 'compare', color: 'var(--color-viz-comparing)' },
       { tag: 'path', color: 'var(--color-viz-active)' },
       { tag: 'final-path', color: 'var(--color-viz-sorted)' },
+    ],
+  },
+};
+
+const STACK_METADATA_ENTRY = {
+  type: 'Stack' as const,
+  metadata: {
+    defaultColor: 'color-mix(in srgb, var(--color-text-primary) 12%, var(--color-surface))',
+    topColor: 'var(--color-viz-active)',
+    pushColor: 'var(--color-viz-active)',
+    popColor: 'var(--color-viz-swapping)',
+    highlightTags: [
+      { tag: 'active', color: 'var(--color-viz-active)' },
+      { tag: 'sorted', color: 'var(--color-viz-sorted)' },
+      { tag: 'pop', color: 'var(--color-viz-swapping)' },
     ],
   },
 };
@@ -1061,11 +1075,12 @@ function buildPythonFallbackRecording(
 ): {
   recording: Recording;
   execution: PythonExecutionFrame[];
+  visualizationKind: VisualizationKind;
   hasSecondaryPanels: boolean;
-  stackSnapshots: NlStackSnapshot[] | null;
 } {
   const recorderEngine = new RecorderEngine();
   const hasCalls = frames.some((f) => f.action === 'call');
+  const hasPrints = frames.some((f) => (f.output?.length ?? 0) > 0);
   const hasStructuredVars = lists.length > 0 || maps.length > 0;
   const isPureStackList = lists.length === 1 && maps.length === 0 && isPureLifoStack(lists[0]);
   const useRealStackView = isPureStackList || (!hasStructuredVars && hasCalls);
@@ -1079,9 +1094,24 @@ function buildPythonFallbackRecording(
   recorderEngine.beginGroup();
 
   const varTrackers = new Map<string, { kind: 'list' | 'map'; tracker: ArrayPanelTracker }>();
+  let stackRecorder: StackRecorder | null = null;
+  let outputTracker: ArrayPanelTracker | null = null;
   let stateTracker: ArrayPanelTracker | null = null;
 
-  if (hasStructuredVars) {
+  if (useRealStackView) {
+    stackRecorder = new StackRecorder(
+      recorderEngine,
+      { name: stackTitle, items: [] },
+      isPureStackList ? `py-stack-${lists[0].name}` : 'py-call-stack',
+    );
+    if (hasPrints) {
+      outputTracker = new ArrayPanelTracker(
+        recorderEngine,
+        language === 'fa' ? 'خروجی (Output)' : 'Output',
+        'py-output-trace',
+      );
+    }
+  } else if (hasStructuredVars) {
     const specs: Array<{ name: string; kind: 'list' | 'map' }> = [
       ...lists.map((l) => ({ name: l.name, kind: 'list' as const })),
       ...maps.map((name) => ({ name, kind: 'map' as const })),
@@ -1096,11 +1126,7 @@ function buildPythonFallbackRecording(
   } else {
     stateTracker = new ArrayPanelTracker(
       recorderEngine,
-      hasCalls
-        ? stackTitle
-        : language === 'fa'
-          ? 'وضعیت متغیرها'
-          : 'Variables State',
+      language === 'fa' ? 'وضعیت متغیرها' : 'Variables State',
       'py-state-trace',
     );
   }
@@ -1111,26 +1137,10 @@ function buildPythonFallbackRecording(
     { line: null, variables: {}, array: [], changedIndices: [], changeType: 'none' },
   ];
 
-  const stackSnapshots: NlStackSnapshot[] | null = useRealStackView
-    ? [
-        {
-          opId: 0,
-          title: stackTitle,
-          frames: [],
-          op: 'idle',
-          opLabel: null,
-          poppedLabel: null,
-          output: [],
-          justPrinted: false,
-        },
-      ]
-    : null;
-
-  const stackItems: NlStackFrameItem[] = [];
+  const callStackLabels: string[] = [];
   let prevStackLabels: string[] = [];
   let prevOutputCount = 0;
-  let nextFrameId = 1;
-  let opCounter = 1;
+  let nextItemId = 1;
 
   for (const frame of frames) {
     const vars = frame.variables ?? {};
@@ -1142,11 +1152,69 @@ function buildPythonFallbackRecording(
     recorderEngine.beginGroup();
     let changed = false;
 
-    let snapOp: 'idle' | 'push' | 'pop' = 'idle';
-    let snapOpLabel: string | null = null;
-    let snapPoppedLabel: string | null = null;
+    if (stackRecorder) {
+      if (isPureStackList) {
+        const listName = lists[0].name;
+        const raw = vars[listName];
+        const nextLabels = Array.isArray(raw)
+          ? raw.slice(0, MAX_VISIBLE_CELLS).map(formatCellValue)
+          : prevStackLabels;
 
-    if (hasStructuredVars) {
+        const change = detectLengthChangeGeneric(prevStackLabels, nextLabels, (a, b) => a === b);
+        if (change.kind === 'append') {
+          for (const val of change.values) {
+            stackRecorder.push({ id: `py-st-${nextItemId++}`, label: val });
+          }
+          changed = true;
+        } else if (change.kind === 'truncateEnd') {
+          stackRecorder.pop({ count: change.count });
+          changed = true;
+        } else if (change.kind === 'rebuild') {
+          stackRecorder.clear();
+          for (const lbl of nextLabels) {
+            stackRecorder.push({ id: `py-st-${nextItemId++}`, label: lbl });
+          }
+          stackRecorder.setOperation({ kind: 'idle' });
+          changed = true;
+        } else if (justPrinted && latestPrinted !== null) {
+          stackRecorder.setOperation({ kind: 'idle', label: `✓ print ${latestPrinted}` });
+          changed = true;
+        } else {
+          stackRecorder.setOperation({ kind: 'idle' });
+        }
+
+        prevStackLabels = [...nextLabels];
+      } else {
+        if (frame.action === 'call' && frame.actionLabel) {
+          callStackLabels.push(frame.actionLabel);
+          stackRecorder.push({ id: `py-cs-${nextItemId++}`, label: frame.actionLabel });
+          changed = true;
+        } else if (frame.action === 'return') {
+          const popped = callStackLabels.pop();
+          const retSuffix =
+            frame.returnValue !== null && frame.returnValue !== undefined
+              ? ` → ${formatCellValue(frame.returnValue)}`
+              : '';
+          const baseLabel = popped ?? frame.actionLabel ?? 'return';
+          stackRecorder.pop({ label: `${baseLabel}${retSuffix}` });
+          changed = true;
+        } else if (justPrinted && latestPrinted !== null) {
+          stackRecorder.setOperation({ kind: 'idle', label: `✓ print ${latestPrinted}` });
+          changed = true;
+        } else {
+          stackRecorder.setOperation({ kind: 'idle' });
+        }
+      }
+
+      if (outputTracker) {
+        const visible = currOutput.slice(-MAX_VISIBLE_CELLS);
+        outputTracker.update(
+          visible,
+          justPrinted && visible.length > 0 ? [visible.length - 1] : [],
+          'sorted',
+        );
+      }
+    } else if (hasStructuredVars) {
       for (const [name, entry] of varTrackers.entries()) {
         const raw = vars[name];
         const cells =
@@ -1162,75 +1230,6 @@ function buildPythonFallbackRecording(
           changed = true;
         }
       }
-
-      if (isPureStackList) {
-        const listName = lists[0].name;
-        const raw = vars[listName];
-        const nextLabels = Array.isArray(raw)
-          ? raw.slice(0, MAX_VISIBLE_CELLS).map(formatCellValue)
-          : prevStackLabels;
-
-        const change = detectLengthChangeGeneric(prevStackLabels, nextLabels, (a, b) => a === b);
-        if (change.kind === 'append') {
-          for (const val of change.values) {
-            stackItems.push({ id: nextFrameId++, label: val });
-          }
-          const lastAdded = change.values[change.values.length - 1];
-          snapOp = 'push';
-          snapOpLabel = `push ${lastAdded}`;
-          changed = true;
-        } else if (change.kind === 'truncateEnd') {
-          let lastPopped: string | null = null;
-          for (let c = 0; c < change.count; c += 1) {
-            const removed = stackItems.pop();
-            if (removed) {
-              lastPopped = removed.label;
-            }
-          }
-          snapOp = 'pop';
-          snapPoppedLabel = lastPopped;
-          snapOpLabel = lastPopped ? `pop ${lastPopped}` : 'pop';
-          changed = true;
-        } else if (change.kind === 'rebuild') {
-          stackItems.length = 0;
-          for (const lbl of nextLabels) {
-            stackItems.push({ id: nextFrameId++, label: lbl });
-          }
-          changed = true;
-        } else if (justPrinted && latestPrinted !== null) {
-          snapOpLabel = `print ${latestPrinted}`;
-          changed = true;
-        }
-
-        prevStackLabels = [...nextLabels];
-      }
-    } else if (hasCalls) {
-      if (frame.action === 'call' && frame.actionLabel) {
-        stackItems.push({ id: nextFrameId++, label: frame.actionLabel });
-        snapOp = 'push';
-        snapOpLabel = `push ${frame.actionLabel}`;
-        changed = true;
-      } else if (frame.action === 'return') {
-        const popped = stackItems.pop();
-        const retSuffix =
-          frame.returnValue !== null && frame.returnValue !== undefined
-            ? ` → ${formatCellValue(frame.returnValue)}`
-            : '';
-        const baseLabel = popped?.label ?? frame.actionLabel ?? 'return';
-        snapPoppedLabel = `${baseLabel}${retSuffix}`;
-        snapOp = 'pop';
-        snapOpLabel = `pop ${snapPoppedLabel}`;
-        changed = true;
-      } else if (justPrinted && latestPrinted !== null) {
-        snapOpLabel = `print ${latestPrinted}`;
-        changed = true;
-      }
-
-      stateTracker?.update(
-        stackItems.map((item) => item.label),
-        stackItems.length > 0 ? [stackItems.length - 1] : [],
-        'active',
-      );
     } else if (stateTracker) {
       const entries = Object.entries(vars)
         .slice(0, MAX_VISIBLE_CELLS)
@@ -1250,26 +1249,13 @@ function buildPythonFallbackRecording(
       changedIndices: [],
       changeType: changed ? 'active' : 'none',
     });
-
-    if (stackSnapshots) {
-      stackSnapshots.push({
-        opId: opCounter++,
-        title: stackTitle,
-        frames: stackItems.map((item) => ({ ...item })),
-        op: snapOp,
-        opLabel: snapOpLabel,
-        poppedLabel: snapPoppedLabel,
-        output: currOutput.slice(-MAX_VISIBLE_CELLS),
-        justPrinted,
-      });
-    }
   }
 
   return {
     recording: recorderEngine.getRecording(),
     execution,
-    hasSecondaryPanels: false,
-    stackSnapshots,
+    visualizationKind: useRealStackView ? 'stack' : 'array2d',
+    hasSecondaryPanels: useRealStackView && Boolean(outputTracker),
   };
 }
 
@@ -1285,7 +1271,6 @@ export async function runCustomArrayAlgorithm(
       execution: [],
       visualizationKind: 'chart',
       hasSecondaryPanels: false,
-      stackSnapshots: null,
       output: [],
       error: {
         message: language === 'fa' ? 'کد Python نمی‌تواند خالی باشد.' : 'Python code cannot be empty.',
@@ -1326,7 +1311,6 @@ export async function runCustomArrayAlgorithm(
               execution: built.execution,
               visualizationKind: 'graph',
               hasSecondaryPanels: built.hasSecondaryPanels,
-              stackSnapshots: null,
               output,
               error: null,
             });
@@ -1352,7 +1336,6 @@ export async function runCustomArrayAlgorithm(
               execution: built.execution,
               visualizationKind: 'chart',
               hasSecondaryPanels: built.hasSecondaryPanels,
-              stackSnapshots: null,
               output,
               error: null,
             });
@@ -1364,9 +1347,8 @@ export async function runCustomArrayAlgorithm(
           finish({
             recording: built.recording,
             execution: built.execution,
-            visualizationKind: 'array2d',
+            visualizationKind: built.visualizationKind,
             hasSecondaryPanels: built.hasSecondaryPanels,
-            stackSnapshots: built.stackSnapshots,
             output,
             error: null,
           });
@@ -1376,7 +1358,6 @@ export async function runCustomArrayAlgorithm(
             execution: [],
             visualizationKind: 'chart',
             hasSecondaryPanels: false,
-            stackSnapshots: null,
             output: response.output ?? [],
             error: {
               message:
@@ -1396,7 +1377,6 @@ export async function runCustomArrayAlgorithm(
           execution: [],
           visualizationKind: 'chart',
           hasSecondaryPanels: false,
-          stackSnapshots: null,
           output: [],
           error: {
             message:
@@ -1414,7 +1394,6 @@ export async function runCustomArrayAlgorithm(
         execution: [],
         visualizationKind: 'chart',
         hasSecondaryPanels: false,
-        stackSnapshots: null,
         output: [],
         error: {
           message:
@@ -1438,4 +1417,4 @@ export async function runCustomArrayAlgorithm(
   });
 }
 
-export { CHART_METADATA_ENTRY, ARRAY2D_METADATA_ENTRY, GRAPH_METADATA_ENTRY };
+export { CHART_METADATA_ENTRY, ARRAY2D_METADATA_ENTRY, GRAPH_METADATA_ENTRY, STACK_METADATA_ENTRY };

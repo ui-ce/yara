@@ -204,8 +204,7 @@ export class AlgorithmCatalogService {
         };
       }
 
-      const vizKind: AlgorithmVizKind =
-        run.stackSnapshots !== null ? 'stack' : run.visualizationKind;
+      const vizKind: AlgorithmVizKind = run.visualizationKind;
 
       return {
         valid: true,
