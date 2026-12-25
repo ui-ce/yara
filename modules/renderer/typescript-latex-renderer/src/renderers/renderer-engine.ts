@@ -6,6 +6,7 @@ import { FrameState } from '../models/framer/frame-state.type';
 import { Array2DRenderer } from './array-2d-renderer';
 import { ChartRenderer } from './chart-renderer';
 import { LogRenderer } from './log-renderer';
+import { StackRenderer } from './stack-renderer';
 import { RendererMetadata } from '../models/renderer/renderer-metadata.type';
 import { ObjectMetaDataEntry } from '../models/renderer/object-metadata-entry.type';
 
@@ -14,7 +15,8 @@ export class RendererEngine {
     ['Graph', new GraphRenderer()],
     ['Array2D', new Array2DRenderer()],
     ['Chart', new ChartRenderer()],
-    ['Log', new LogRenderer()]
+    ['Log', new LogRenderer()],
+    ['Stack', new StackRenderer()]
   ]);
 
   public render(animation: Animation, rendererMetadata: RendererMetadata): string {

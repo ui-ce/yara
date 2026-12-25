@@ -246,7 +246,22 @@ type GraphMetadataEntry = ObjectMetadataEntryBase & {
     metadata: GraphMetaData;
 };
 
-type ObjectMetadata = ChartMetaData | GraphMetaData | Array2DMetaData | LogMetaData;
+type StackHighlightTag = {
+    tag: string;
+    color: string;
+};
+
+type StackMetaData = {
+    defaultColor?: string;
+    topColor?: string;
+    pushColor?: string;
+    popColor?: string;
+    highlightTags?: StackHighlightTag[];
+    emptyLabel?: string;
+    sizeLabel?: string;
+};
+
+type ObjectMetadata = ChartMetaData | GraphMetaData | Array2DMetaData | LogMetaData | StackMetaData;
 
 interface IRenderer {
     render(state: unknown, metadata?: ObjectMetadata): string;
@@ -257,11 +272,35 @@ type LogMetadataEntry = ObjectMetadataEntryBase & {
     metadata: LogMetaData;
 };
 
-type ObjectMetaDataEntry = ChartMetadataEntry | GraphMetadataEntry | Array2DMetadataEntry | LogMetadataEntry;
+type StackMetadataEntry = ObjectMetadataEntryBase & {
+    type: 'Stack';
+    metadata: StackMetaData;
+};
+
+type ObjectMetaDataEntry = ChartMetadataEntry | GraphMetadataEntry | Array2DMetadataEntry | LogMetadataEntry | StackMetadataEntry;
 
 type RendererMetadata = {
     documentName?: string;
     objectMetaData?: ObjectMetaDataEntry[];
+};
+
+type StackItemState = {
+    id: string;
+    label: string;
+    highlightTags: string[];
+};
+
+type StackOperationKind = 'init' | 'push' | 'pop' | 'idle';
+type StackOperationState = {
+    id: number;
+    kind: StackOperationKind;
+    label?: string;
+};
+
+type StackState = {
+    name: string;
+    items: StackItemState[];
+    lastOperation: StackOperationState;
 };
 
 declare class WebRenderer {
@@ -278,14 +317,38 @@ declare class WebRenderer {
     protected convertToChartState(state: unknown): ChartState;
     protected convertToArray2dState(state: unknown): Array2dState;
     protected convertToLogState(state: unknown): LogState;
+    protected convertToStackState(state: unknown): StackState;
     protected getMetaData(type: string, id: string): ObjectMetadata;
     protected convertToGraphMetadata(metadata: ObjectMetadata): GraphMetaData;
     protected convertToChartMetaData(metadata: ObjectMetadata): ChartMetaData;
     protected convertToArray2DMetaData(metadata: ObjectMetadata): Array2DMetaData;
     protected convertToLogMetaData(metadata: ObjectMetadata): LogMetaData;
+    protected convertToStackMetaData(metadata: ObjectMetadata): StackMetaData;
     static ɵfac: i0.ɵɵFactoryDeclaration<WebRenderer, never>;
     static ɵcmp: i0.ɵɵComponentDeclaration<WebRenderer, "web-renderer", never, { "animation": { "alias": "animation"; "required": false; }; "rendererMetadata": { "alias": "rendererMetadata"; "required": false; }; "frameIndex": { "alias": "frameIndex"; "required": false; }; "hasPlayer": { "alias": "hasPlayer"; "required": false; }; "showTitle": { "alias": "showTitle"; "required": false; }; "compact": { "alias": "compact"; "required": false; }; }, {}, never, never, true, never>;
 }
 
-export { Array2DHighlightLayer, Array2DRenderer, ChartHighlightLayer, ChartRenderer, GRAPH_LAYOUT_OPTIONS, GraphLayoutService, GraphRenderer, LogRenderer, WebPlayer, WebRenderer };
-export type { Animation, Array2DHighlightTag, Array2DMetaData, Array2DMetadataEntry, Array2dCellState, Array2dState, ChartBarState, ChartHighlightTag, ChartMetaData, ChartMetadataEntry, ChartState, Frame, FrameState, GraphEdgeState, GraphHighlightTag, GraphLayoutName, GraphLayoutOption, GraphMetaData, GraphMetadataEntry, GraphNodeState, GraphState, IRenderer, LogMetaData, LogMetadataEntry, LogState, ObjectMetaDataEntry, ObjectMetadata, ObjectMetadataEntryBase, RendererMetadata };
+declare class StackRenderer {
+    state: StackState;
+    metadata?: StackMetaData;
+    compact: boolean;
+    protected get emptyLabel(): string;
+    protected get sizeLabel(): string;
+    protected get pushEvents(): Array<{
+        id: number;
+        label: string;
+    }>;
+    protected get popEvents(): Array<{
+        id: number;
+        label: string;
+    }>;
+    protected get idleBanner(): string;
+    protected get pushBadgeColor(): string | null;
+    protected get popBadgeColor(): string | null;
+    protected resolveItemColor(item: StackItemState, isTop: boolean): string | null;
+    static ɵfac: i0.ɵɵFactoryDeclaration<StackRenderer, never>;
+    static ɵcmp: i0.ɵɵComponentDeclaration<StackRenderer, "stack-renderer", never, { "state": { "alias": "state"; "required": false; }; "metadata": { "alias": "metadata"; "required": false; }; "compact": { "alias": "compact"; "required": false; }; }, {}, never, never, true, never>;
+}
+
+export { Array2DHighlightLayer, Array2DRenderer, ChartHighlightLayer, ChartRenderer, GRAPH_LAYOUT_OPTIONS, GraphLayoutService, GraphRenderer, LogRenderer, StackRenderer, WebPlayer, WebRenderer };
+export type { Animation, Array2DHighlightTag, Array2DMetaData, Array2DMetadataEntry, Array2dCellState, Array2dState, ChartBarState, ChartHighlightTag, ChartMetaData, ChartMetadataEntry, ChartState, Frame, FrameState, GraphEdgeState, GraphHighlightTag, GraphLayoutName, GraphLayoutOption, GraphMetaData, GraphMetadataEntry, GraphNodeState, GraphState, IRenderer, LogMetaData, LogMetadataEntry, LogState, ObjectMetaDataEntry, ObjectMetadata, ObjectMetadataEntryBase, RendererMetadata, StackHighlightTag, StackItemState, StackMetaData, StackMetadataEntry, StackOperationKind, StackOperationState, StackState };

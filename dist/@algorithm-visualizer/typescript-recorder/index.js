@@ -29,7 +29,9 @@ __export(index_exports, {
   LogAction: () => LogAction,
   LogRecorder: () => LogRecorder,
   Recorder: () => Recorder,
-  RecorderEngine: () => RecorderEngine
+  RecorderEngine: () => RecorderEngine,
+  StackAction: () => StackAction,
+  StackRecorder: () => StackRecorder
 });
 module.exports = __toCommonJS(index_exports);
 
@@ -303,6 +305,46 @@ var RecorderEngine = class {
     this._queuedRecordFunctions = [];
   }
 };
+
+// src/models/stack/stack-action.enum.ts
+var StackAction = /* @__PURE__ */ ((StackAction2) => {
+  StackAction2["PUSH"] = "Push";
+  StackAction2["POP"] = "Pop";
+  StackAction2["CLEAR"] = "Clear";
+  StackAction2["SET_ITEM_HIGHLIGHT"] = "SetItemHighlight";
+  StackAction2["CLEAR_ITEM_HIGHLIGHT"] = "ClearItemHighlight";
+  StackAction2["CLEAR_ALL_ITEMS_HIGHLIGHT"] = "ClearAllItemsHighlight";
+  StackAction2["SET_OPERATION"] = "SetOperation";
+  return StackAction2;
+})(StackAction || {});
+
+// src/recorders/stack-recorder.ts
+var StackRecorder = class extends Recorder {
+  constructor(recorderEngine, param, id) {
+    super(recorderEngine, param, "Stack", id);
+  }
+  push(param) {
+    this.record("Push" /* PUSH */, param);
+  }
+  pop(param = {}) {
+    this.record("Pop" /* POP */, param);
+  }
+  clear(param = {}) {
+    this.record("Clear" /* CLEAR */, param);
+  }
+  setItemHighlight(param) {
+    this.record("SetItemHighlight" /* SET_ITEM_HIGHLIGHT */, param);
+  }
+  clearItemHighlight(param) {
+    this.record("ClearItemHighlight" /* CLEAR_ITEM_HIGHLIGHT */, param);
+  }
+  clearAllItemsHighlight(param = {}) {
+    this.record("ClearAllItemsHighlight" /* CLEAR_ALL_ITEMS_HIGHLIGHT */, param);
+  }
+  setOperation(param) {
+    this.record("SetOperation" /* SET_OPERATION */, param);
+  }
+};
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
   Array2DAction,
@@ -314,6 +356,8 @@ var RecorderEngine = class {
   LogAction,
   LogRecorder,
   Recorder,
-  RecorderEngine
+  RecorderEngine,
+  StackAction,
+  StackRecorder
 });
 //# sourceMappingURL=index.js.map

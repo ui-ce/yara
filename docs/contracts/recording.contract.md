@@ -10,7 +10,7 @@ This document defines the contract between the **Recorder** module and the **Fra
 - **Framer**: Consumes the recording produced by the recorder and converts it into a sequence of **frames** representing the algorithm's state at discrete moments.
 - **Command**: A single atomic action performed by a recorder. Each command has:
     - `id`: Unique identifier.
-    - `type`: The type of recorder (`Array2D`, `Chart`, `Graph`, `Log`).
+    - `type`: The type of recorder (`Array2D`, `Chart`, `Graph`, `Log`, `Stack`).
     - `action`: The specific action performed (e.g., `SetCells`, `AddNode`).
     - `params`: Parameters required for the action.
 
@@ -127,7 +127,32 @@ The Log recorder captures **textual messages**.
 }
 ```
 
-## 5. Implementing the Recorder in Another Language
+## 5. Stack Recorder
+
+The Stack recorder models a **LIFO (Last-In, First-Out) vertical stack** (used for explicit stacks and recursive call stacks).
+
+### Supported Actions
+
+| Action | Params | Description |
+|--------|--------|-------------|
+| `Push` | `{ id?, label, highlightTags? }` | Push a new item onto the top of the stack. |
+| `Pop` | `{ count?, label? }` | Pop `count` (default `1`) item(s) from the top of the stack; optional `label` overrides the pop callout text (e.g., return value). |
+| `Clear` | `{}` | Remove all items from the stack. |
+| `SetItemHighlight` | `{ index, highlightTags }` | Apply highlight tags to the item at 0-based `index` (0 = bottom). |
+| `ClearItemHighlight` | `{ index }` | Clear highlight tags on the item at `index`. |
+| `ClearAllItemsHighlight` | `{}` | Clear highlight tags across all stack items. |
+| `SetOperation` | `{ kind, label? }` | Update the transient operation indicator (`'init' | 'push' | 'pop' | 'idle'`) and optional status label. |
+
+### Initialization
+
+```ts
+{
+  name: string;
+  items?: { id?: string; label: string; highlightTags?: string[] }[];
+}
+```
+
+## 6. Implementing the Recorder in Another Language
 
 The contract requires that each recorder **outputs commands according to the models described above**.
 

@@ -26,6 +26,10 @@
       @case ('Chart') {
         <chart-renderer [state]="convertToChartState(frameState.state)" [metadata]="convertToChartMetaData(getMetaData(frameState.type, frameState.id))"/>
       }
+
+      @case ('Stack') {
+        <stack-renderer [state]="convertToStackState(frameState.state)" [metadata]="convertToStackMetaData(getMetaData(frameState.type, frameState.id))" [compact]="compact"/>
+      }
     }
   }
 }
