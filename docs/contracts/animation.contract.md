@@ -36,7 +36,7 @@ export type FrameState<T = unknown> = {
 - Represents the **state of a single abstraction** at a given time.
 - **Fields:**
     - `id`: Unique identifier of the abstraction (e.g., `"array1"`, `"graph-main"`).
-    - `type`: Type of abstraction (`"array2d"`, `"graph"`, `"chart"`, `"log"`).
+    - `type`: Type of abstraction (`"Array2D"`, `"Graph"`, `"Chart"`, `"Log"`, `"Stack"`).
     - `state`: Type-specific state object (see below).
 
 ---
@@ -123,6 +123,35 @@ export type Array2dCellState = {
 
 ---
 
+### 2.5 Stack
+```ts
+export type StackState = {
+  name: string;
+  items: StackItemState[];
+  lastOperation: StackOperationState;
+};
+```
+
+#### StackItemState
+```ts
+export type StackItemState = {
+  id: string;
+  label: string;
+  highlightTags: string[];
+};
+```
+
+#### StackOperationState
+```ts
+export type StackOperationState = {
+  id: number;
+  kind: 'init' | 'push' | 'pop' | 'idle';
+  label?: string;
+};
+```
+
+---
+
 ## 3. Renderer Responsibilities
 
 1. **Parse Animation**
@@ -139,6 +168,7 @@ export type Array2dCellState = {
         - `chart` → bar chart
         - `graph` → node-edge diagram
         - `log` → textual log/messages
+    - `stack` → open-top vertical LIFO stack container
 
 ---
 

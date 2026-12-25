@@ -28,7 +28,9 @@ __export(index_exports, {
   GraphAction: () => GraphAction,
   GraphFramer: () => GraphFramer,
   LogAction: () => LogAction,
-  LogFramer: () => LogFramer
+  LogFramer: () => LogFramer,
+  StackAction: () => StackAction,
+  StackFramer: () => StackFramer
 });
 module.exports = __toCommonJS(index_exports);
 
@@ -577,6 +579,146 @@ var LogFramer = class {
   }
 };
 
+// src/models/recorder/stack/stack-action.enum.ts
+var StackAction = /* @__PURE__ */ ((StackAction2) => {
+  StackAction2["PUSH"] = "Push";
+  StackAction2["POP"] = "Pop";
+  StackAction2["CLEAR"] = "Clear";
+  StackAction2["SET_ITEM_HIGHLIGHT"] = "SetItemHighlight";
+  StackAction2["CLEAR_ITEM_HIGHLIGHT"] = "ClearItemHighlight";
+  StackAction2["CLEAR_ALL_ITEMS_HIGHLIGHT"] = "ClearAllItemsHighlight";
+  StackAction2["SET_OPERATION"] = "SetOperation";
+  return StackAction2;
+})(StackAction || {});
+
+// src/framers/stack-framer.ts
+var StackFramer = class {
+  constructor() {
+    this._id = "";
+    this._nextItemSeq = 0;
+    this._opSeq = 0;
+    this._stack = {
+      name: "",
+      items: [],
+      lastOperation: { id: 0, kind: "init" }
+    };
+  }
+  initialize(id, param) {
+    this._id = id;
+    this._nextItemSeq = 0;
+    this._opSeq = 0;
+    this._stack = {
+      name: param.name,
+      items: (param.items ?? []).map((entry) => ({
+        id: entry.id ?? `item-${++this._nextItemSeq}`,
+        label: entry.label,
+        highlightTags: new Set(entry.highlightTags ?? [])
+      })),
+      lastOperation: { id: 0, kind: "init" }
+    };
+  }
+  applyAction(action, param) {
+    switch (action) {
+      case "Push" /* PUSH */:
+        this.push(param);
+        break;
+      case "Pop" /* POP */:
+        this.pop(param ?? {});
+        break;
+      case "Clear" /* CLEAR */:
+        this.clear();
+        break;
+      case "SetItemHighlight" /* SET_ITEM_HIGHLIGHT */:
+        this.setItemHighlight(param);
+        break;
+      case "ClearItemHighlight" /* CLEAR_ITEM_HIGHLIGHT */:
+        this.clearItemHighlight(param);
+        break;
+      case "ClearAllItemsHighlight" /* CLEAR_ALL_ITEMS_HIGHLIGHT */:
+        this.clearAllItemsHighlight();
+        break;
+      case "SetOperation" /* SET_OPERATION */:
+        this.setOperation(param);
+        break;
+      default:
+        throw new Error(`Unknown StackAction: ${action}`);
+    }
+  }
+  push(param) {
+    this._stack.items.push({
+      id: param.id ?? `item-${++this._nextItemSeq}`,
+      label: param.label,
+      highlightTags: new Set(param.highlightTags ?? [])
+    });
+    this._stack.lastOperation = {
+      id: ++this._opSeq,
+      kind: "push",
+      label: param.label
+    };
+  }
+  pop(param) {
+    const count = Math.max(1, param.count ?? 1);
+    let lastPoppedLabel;
+    for (let i = 0; i < count; i++) {
+      const removed = this._stack.items.pop();
+      if (removed) {
+        lastPoppedLabel = removed.label;
+      }
+    }
+    this._stack.lastOperation = {
+      id: ++this._opSeq,
+      kind: "pop",
+      label: param.label ?? lastPoppedLabel
+    };
+  }
+  clear() {
+    this._stack.items = [];
+    this._stack.lastOperation = {
+      id: ++this._opSeq,
+      kind: "idle"
+    };
+  }
+  setItemHighlight({ index, highlightTags }) {
+    const item = this._stack.items[index];
+    if (!item) {
+      return;
+    }
+    highlightTags.forEach((tag) => item.highlightTags.add(tag));
+  }
+  clearItemHighlight({ index }) {
+    const item = this._stack.items[index];
+    if (!item) {
+      return;
+    }
+    item.highlightTags.clear();
+  }
+  clearAllItemsHighlight() {
+    this._stack.items.forEach((item) => item.highlightTags.clear());
+  }
+  setOperation({ kind, label }) {
+    this._stack.lastOperation = {
+      id: ++this._opSeq,
+      kind,
+      label
+    };
+  }
+  getFrameState() {
+    return {
+      id: this._id,
+      type: "Stack",
+      state: {
+        name: this._stack.name,
+        items: this._stack.items.map((item) => ({
+          id: item.id,
+          label: item.label,
+          highlightTags: Array.from(item.highlightTags)
+        })),
+        lastOperation: { ...this._stack.lastOperation }
+      }
+    };
+  }
+};
+
 // src/framers/framer-engine.ts
 var FramerEngine = class {
   constructor() {
@@ -584,7 +726,8 @@ var FramerEngine = class {
       ["Graph", GraphFramer],
       ["Array2D", Array2DFramer],
       ["Chart", ChartFramer],
-      ["Log", LogFramer]
+      ["Log", LogFramer],
+      ["Stack", StackFramer]
     ]);
     this.framerInstanceMap = /* @__PURE__ */ new Map();
   }
@@ -634,6 +777,8 @@ var FramerEngine = class {
   GraphAction,
   GraphFramer,
   LogAction,
-  LogFramer
+  LogFramer,
+  StackAction,
+  StackFramer
 });
 //# sourceMappingURL=index.js.map

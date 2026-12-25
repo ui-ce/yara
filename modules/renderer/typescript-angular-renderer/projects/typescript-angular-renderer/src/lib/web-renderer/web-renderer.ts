@@ -13,12 +13,15 @@ import { ObjectMetadata } from './models/renderer/object-metadata.type';
 import { ChartMetaData } from './models/renderer/chart/chart-metadata.type';
 import { Array2DMetaData } from './models/renderer/array-2d/array-2d-metadata.type';
 import { LogMetaData } from './models/renderer/log/log-metadata.type';
+import { StackMetaData } from './models/renderer/stack/stack-metadata.type';
 import { ChartState } from './models/framer/chart/chart-state.type';
 import { Array2dState } from './models/framer/array-2d/array-2d-state.type';
 import { LogState } from './models/framer/log/log-state.type';
+import { StackState } from './models/framer/stack/stack-state.type';
 import { LogRenderer } from './components/log-renderer/log-renderer';
 import { Array2DRenderer } from './components/array-2d-renderer/array-2d-renderer';
 import { ChartRenderer } from './components/chart-renderer/chart-renderer';
+import { StackRenderer } from './components/stack-renderer/stack-renderer';
 import { WebPlayer } from '../web-player/web-player';
 
 @Component({
@@ -32,6 +35,7 @@ import { WebPlayer } from '../web-player/web-player';
     LogRenderer,
     Array2DRenderer,
     ChartRenderer,
+    StackRenderer,
     WebPlayer,
   ],
   templateUrl: './web-renderer.html',
@@ -86,6 +90,10 @@ export class WebRenderer {
     return state as LogState;
   }
 
+  protected convertToStackState(state: unknown): StackState {
+    return state as StackState;
+  }
+
   protected getMetaData(type: string, id: string): ObjectMetadata {
     return this.rendererMetadata?.objectMetaData?.find(
       (objectMetadataEntry) => objectMetadataEntry.type === type,
@@ -106,5 +114,9 @@ export class WebRenderer {
 
   protected convertToLogMetaData(metadata: ObjectMetadata): LogMetaData {
     return metadata as LogMetaData;
+  }
+
+  protected convertToStackMetaData(metadata: ObjectMetadata): StackMetaData {
+    return metadata as StackMetaData;
   }
 }

@@ -355,4 +355,66 @@ declare class LogRecorder extends Recorder {
     clearMessage(param: LogClearMessageParams): void;
 }
 
-export { Array2DAction, type Array2DClearAllCellsHighlightParams, type Array2DClearAllRowsHighlightParams, type Array2DClearCellsHighlightParams, type Array2DInitParams, type Array2DInsertCellsParams, type Array2DInsertRowsParams, type Array2DPopCellsParams, type Array2DPopRowParams, type Array2DPushCellsParams, type Array2DPushRowsParams, type Array2DRemoveCellsParams, type Array2DSetCellsHighlightParams, type Array2DSetCellsParams, type Array2DShiftCellsParams, type Array2DShiftRowsParams, type Array2DUnshiftCellsParams, type Array2DUnshiftRowsParams, Array2dRecorder, ChartAction, type ChartClearCellsHighlightParams, type ChartEntry, type ChartInitParams, type ChartInsertCellsParams, type ChartPopCellsParams, type ChartPushCellsParams, ChartRecorder, type ChartRemoveCellsParams, type ChartSetCellsHighlightParams, type ChartSetCellsParams, type ChartShiftCellsParams, type ChartUnshiftCellsParams, type Command, type CommandGroup, GraphAction, type GraphAddEdgeParams, type GraphAddNodeParams, type GraphClearAllEdgesHighlightParams, type GraphClearAllNodesHighlightParams, type GraphClearEdgeHighlightParams, type GraphClearEdgesHighlightParams, type GraphClearNodeHighlightParams, type GraphInitParams, GraphRecorder, type GraphRemoveEdgeParams, type GraphRemoveEdgesParams, type GraphRemoveNodeParams, type GraphSetEdgeHighlightParams, type GraphSetEdgesHighlightParams, type GraphSetNodeHighlightParams, LogAction, type LogClearMessageParams, type LogInitParams, LogRecorder, type LogSetMessageParams, Recorder, RecorderEngine, type Recording };
+declare enum StackAction {
+    PUSH = "Push",
+    POP = "Pop",
+    CLEAR = "Clear",
+    SET_ITEM_HIGHLIGHT = "SetItemHighlight",
+    CLEAR_ITEM_HIGHLIGHT = "ClearItemHighlight",
+    CLEAR_ALL_ITEMS_HIGHLIGHT = "ClearAllItemsHighlight",
+    SET_OPERATION = "SetOperation"
+}
+
+type StackClearAllItemsHighlightParams = Record<string, never>;
+
+type StackClearItemHighlightParams = {
+    index: number;
+};
+
+type StackClearParams = Record<string, never>;
+
+type StackEntry = {
+    id?: string;
+    label: string;
+    highlightTags?: string[];
+};
+
+type StackInitParams = {
+    name: string;
+    items?: StackEntry[];
+};
+
+type StackPopParams = {
+    count?: number;
+    label?: string;
+};
+
+type StackPushParams = {
+    id?: string;
+    label: string;
+    highlightTags?: string[];
+};
+
+type StackSetItemHighlightParams = {
+    index: number;
+    highlightTags: string[];
+};
+
+type StackOperationKind = 'init' | 'push' | 'pop' | 'idle';
+type StackSetOperationParams = {
+    kind: StackOperationKind;
+    label?: string;
+};
+
+declare class StackRecorder extends Recorder {
+    constructor(recorderEngine: RecorderEngine, param: StackInitParams, id?: string);
+    push(param: StackPushParams): void;
+    pop(param?: StackPopParams): void;
+    clear(param?: StackClearParams): void;
+    setItemHighlight(param: StackSetItemHighlightParams): void;
+    clearItemHighlight(param: StackClearItemHighlightParams): void;
+    clearAllItemsHighlight(param?: StackClearAllItemsHighlightParams): void;
+    setOperation(param: StackSetOperationParams): void;
+}
+
+export { Array2DAction, type Array2DClearAllCellsHighlightParams, type Array2DClearAllRowsHighlightParams, type Array2DClearCellsHighlightParams, type Array2DInitParams, type Array2DInsertCellsParams, type Array2DInsertRowsParams, type Array2DPopCellsParams, type Array2DPopRowParams, type Array2DPushCellsParams, type Array2DPushRowsParams, type Array2DRemoveCellsParams, type Array2DSetCellsHighlightParams, type Array2DSetCellsParams, type Array2DShiftCellsParams, type Array2DShiftRowsParams, type Array2DUnshiftCellsParams, type Array2DUnshiftRowsParams, Array2dRecorder, ChartAction, type ChartClearCellsHighlightParams, type ChartEntry, type ChartInitParams, type ChartInsertCellsParams, type ChartPopCellsParams, type ChartPushCellsParams, ChartRecorder, type ChartRemoveCellsParams, type ChartSetCellsHighlightParams, type ChartSetCellsParams, type ChartShiftCellsParams, type ChartUnshiftCellsParams, type Command, type CommandGroup, GraphAction, type GraphAddEdgeParams, type GraphAddNodeParams, type GraphClearAllEdgesHighlightParams, type GraphClearAllNodesHighlightParams, type GraphClearEdgeHighlightParams, type GraphClearEdgesHighlightParams, type GraphClearNodeHighlightParams, type GraphInitParams, GraphRecorder, type GraphRemoveEdgeParams, type GraphRemoveEdgesParams, type GraphRemoveNodeParams, type GraphSetEdgeHighlightParams, type GraphSetEdgesHighlightParams, type GraphSetNodeHighlightParams, LogAction, type LogClearMessageParams, type LogInitParams, LogRecorder, type LogSetMessageParams, Recorder, RecorderEngine, type Recording, StackAction, type StackClearAllItemsHighlightParams, type StackClearItemHighlightParams, type StackClearParams, type StackEntry, type StackInitParams, type StackOperationKind, type StackPopParams, type StackPushParams, StackRecorder, type StackSetItemHighlightParams, type StackSetOperationParams };

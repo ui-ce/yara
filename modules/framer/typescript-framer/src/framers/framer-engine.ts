@@ -5,13 +5,15 @@ import { GraphFramer } from './graph-framer';
 import { Array2DFramer } from './array-2d-framer';
 import { ChartFramer } from './chart-framer';
 import { LogFramer } from './log-framer';
+import { StackFramer } from './stack-framer';
 
 export class FramerEngine {
   private readonly framerClassMap: Map<string, new () => IFramer> = new Map<string, new () => IFramer>([
     ['Graph', GraphFramer],
     ['Array2D', Array2DFramer],
     ['Chart', ChartFramer],
-    ['Log', LogFramer]
+    ['Log', LogFramer],
+    ['Stack', StackFramer]
   ]);
   private framerInstanceMap: Map<string, IFramer> = new Map();
 

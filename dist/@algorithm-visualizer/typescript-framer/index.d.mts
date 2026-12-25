@@ -467,4 +467,102 @@ type LogSetMessageParams = {
     line?: number;
 };
 
-export { type Animation, Array2DAction, type Array2DClearAllCellsHighlightParams, type Array2DClearAllRowsHighlightParams, type Array2DClearCellsHighlightParams, Array2DFramer, type Array2DInitParams, type Array2DInsertCellsParams, type Array2DInsertRowsParams, type Array2DPopCellsParams, type Array2DPopRowParams, type Array2DPushCellsParams, type Array2DPushRowsParams, type Array2DRemoveCellsParams, type Array2DSetCellsHighlightParams, type Array2DSetCellsParams, type Array2DShiftCellsParams, type Array2DShiftRowsParams, type Array2DUnshiftCellsParams, type Array2DUnshiftRowsParams, type Array2d, type Array2dCell, type Array2dCellState, type Array2dState, type Chart, ChartAction, type ChartBar, type ChartBarState, type ChartClearCellsHighlightParams, type ChartEntry, ChartFramer, type ChartInitParams, type ChartInsertCellsParams, type ChartPopCellsParams, type ChartPushCellsParams, type ChartRemoveCellsParams, type ChartSetCellsHighlightParams, type ChartSetCellsParams, type ChartShiftCellsParams, type ChartState, type ChartUnshiftCellsParams, type Command, type CommandGroup, type Frame, type FrameState, FramerEngine, type Graph, GraphAction, type GraphAddEdgeParams, type GraphAddNodeParams, type GraphClearAllEdgesHighlightParams, type GraphClearAllNodesHighlightParams, type GraphClearEdgeHighlightParams, type GraphClearEdgesHighlightParams, type GraphClearNodeHighlightParams, type GraphEdge, type GraphEdgeState, GraphFramer, type GraphInitParams, type GraphNode, type GraphNodeState, type GraphRemoveEdgeParams, type GraphRemoveEdgesParams, type GraphRemoveNodeParams, type GraphSetEdgeHighlightParams, type GraphSetEdgesHighlightParams, type GraphSetNodeHighlightParams, type GraphState, type IFramer, type Log, LogAction, type LogClearMessageParams, LogFramer, type LogInitParams, type LogSetMessageParams, type LogState, type Recording };
+type StackItemState = {
+    id: string;
+    label: string;
+    highlightTags: string[];
+};
+
+type StackOperationKind = 'init' | 'push' | 'pop' | 'idle';
+type StackSetOperationParams = {
+    kind: StackOperationKind;
+    label?: string;
+};
+
+type StackOperationState = {
+    id: number;
+    kind: StackOperationKind;
+    label?: string;
+};
+
+type StackState = {
+    name: string;
+    items: StackItemState[];
+    lastOperation: StackOperationState;
+};
+
+type StackEntry = {
+    id?: string;
+    label: string;
+    highlightTags?: string[];
+};
+
+type StackInitParams = {
+    name: string;
+    items?: StackEntry[];
+};
+
+declare class StackFramer implements IFramer {
+    private _id;
+    private _nextItemSeq;
+    private _opSeq;
+    private _stack;
+    initialize(id: string, param: StackInitParams): void;
+    applyAction(action: string, param: unknown): void;
+    private push;
+    private pop;
+    private clear;
+    private setItemHighlight;
+    private clearItemHighlight;
+    private clearAllItemsHighlight;
+    private setOperation;
+    getFrameState(): FrameState<StackState>;
+}
+
+type StackItem = {
+    id: string;
+    label: string;
+    highlightTags: Set<string>;
+};
+
+type Stack = {
+    name: string;
+    items: StackItem[];
+    lastOperation: StackOperationState;
+};
+
+declare enum StackAction {
+    PUSH = "Push",
+    POP = "Pop",
+    CLEAR = "Clear",
+    SET_ITEM_HIGHLIGHT = "SetItemHighlight",
+    CLEAR_ITEM_HIGHLIGHT = "ClearItemHighlight",
+    CLEAR_ALL_ITEMS_HIGHLIGHT = "ClearAllItemsHighlight",
+    SET_OPERATION = "SetOperation"
+}
+
+type StackClearAllItemsHighlightParams = Record<string, never>;
+
+type StackClearItemHighlightParams = {
+    index: number;
+};
+
+type StackClearParams = Record<string, never>;
+
+type StackPopParams = {
+    count?: number;
+    label?: string;
+};
+
+type StackPushParams = {
+    id?: string;
+    label: string;
+    highlightTags?: string[];
+};
+
+type StackSetItemHighlightParams = {
+    index: number;
+    highlightTags: string[];
+};
+
+export { type Animation, Array2DAction, type Array2DClearAllCellsHighlightParams, type Array2DClearAllRowsHighlightParams, type Array2DClearCellsHighlightParams, Array2DFramer, type Array2DInitParams, type Array2DInsertCellsParams, type Array2DInsertRowsParams, type Array2DPopCellsParams, type Array2DPopRowParams, type Array2DPushCellsParams, type Array2DPushRowsParams, type Array2DRemoveCellsParams, type Array2DSetCellsHighlightParams, type Array2DSetCellsParams, type Array2DShiftCellsParams, type Array2DShiftRowsParams, type Array2DUnshiftCellsParams, type Array2DUnshiftRowsParams, type Array2d, type Array2dCell, type Array2dCellState, type Array2dState, type Chart, ChartAction, type ChartBar, type ChartBarState, type ChartClearCellsHighlightParams, type ChartEntry, ChartFramer, type ChartInitParams, type ChartInsertCellsParams, type ChartPopCellsParams, type ChartPushCellsParams, type ChartRemoveCellsParams, type ChartSetCellsHighlightParams, type ChartSetCellsParams, type ChartShiftCellsParams, type ChartState, type ChartUnshiftCellsParams, type Command, type CommandGroup, type Frame, type FrameState, FramerEngine, type Graph, GraphAction, type GraphAddEdgeParams, type GraphAddNodeParams, type GraphClearAllEdgesHighlightParams, type GraphClearAllNodesHighlightParams, type GraphClearEdgeHighlightParams, type GraphClearEdgesHighlightParams, type GraphClearNodeHighlightParams, type GraphEdge, type GraphEdgeState, GraphFramer, type GraphInitParams, type GraphNode, type GraphNodeState, type GraphRemoveEdgeParams, type GraphRemoveEdgesParams, type GraphRemoveNodeParams, type GraphSetEdgeHighlightParams, type GraphSetEdgesHighlightParams, type GraphSetNodeHighlightParams, type GraphState, type IFramer, type Log, LogAction, type LogClearMessageParams, LogFramer, type LogInitParams, type LogSetMessageParams, type LogState, type Recording, type Stack, StackAction, type StackClearAllItemsHighlightParams, type StackClearItemHighlightParams, type StackClearParams, type StackEntry, StackFramer, type StackInitParams, type StackItem, type StackItemState, type StackOperationKind, type StackOperationState, type StackPopParams, type StackPushParams, type StackSetItemHighlightParams, type StackSetOperationParams, type StackState };

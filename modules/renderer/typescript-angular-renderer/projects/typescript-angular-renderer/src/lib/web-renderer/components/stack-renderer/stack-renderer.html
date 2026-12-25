@@ -1,0 +1,53 @@
+@if (state) {
+  <div class="stack-renderer" [class.stack-renderer--compact]="compact" dir="ltr">
+    <div class="stack-renderer__header">
+      <span class="stack-renderer__title">{{ state.name }}</span>
+      <span class="stack-renderer__count">{{ sizeLabel }}: {{ state.items.length }}</span>
+    </div>
+
+    <div class="stack-renderer__action-slot">
+      @for (ev of popEvents; track ev.id) {
+        <div
+          class="stack-renderer__action stack-renderer__action--pop"
+          [style.background-color]="popBadgeColor"
+        >
+          <span>↑ pop</span>
+          <strong>{{ ev.label }}</strong>
+        </div>
+      }
+      @for (ev of pushEvents; track ev.id) {
+        <div
+          class="stack-renderer__action stack-renderer__action--push"
+          [style.background-color]="pushBadgeColor"
+        >
+          <span>↓</span>
+          <strong>{{ ev.label }}</strong>
+        </div>
+      }
+      @if (popEvents.length === 0 && pushEvents.length === 0) {
+        <span class="stack-renderer__mouth-label">{{ idleBanner }}</span>
+      }
+    </div>
+
+    <div class="stack-renderer__bucket">
+      @if (state.items.length === 0) {
+        <div class="stack-renderer__empty">{{ emptyLabel }}</div>
+      } @else {
+        @for (item of state.items; track item.id; let idx = $index; let isLast = $last) {
+          <div
+            class="stack-renderer__frame"
+            [class.stack-renderer__frame--top]="isLast"
+            [class.stack-renderer__frame--pushing]="isLast && state.lastOperation.kind === 'push'"
+            [style.background-color]="resolveItemColor(item, isLast)"
+          >
+            <span class="stack-renderer__frame-index">#{{ idx }}</span>
+            <span class="stack-renderer__frame-label">{{ item.label }}</span>
+            @if (isLast) {
+              <span class="stack-renderer__top-tag">TOP</span>
+            }
+          </div>
+        }
+      }
+    </div>
+  </div>
+}

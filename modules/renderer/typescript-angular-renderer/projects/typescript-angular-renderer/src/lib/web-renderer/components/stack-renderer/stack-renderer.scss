@@ -1,0 +1,216 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+.stack-renderer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: min(360px, 100%);
+  height: 100%;
+  min-height: 0;
+  gap: 6px;
+  padding: 6px 8px;
+  box-sizing: border-box;
+
+  &--compact {
+    width: min(280px, 100%);
+    gap: 4px;
+    padding: 4px;
+
+    .stack-renderer__bucket {
+      min-height: 100px;
+      padding: 8px;
+      gap: 6px;
+    }
+
+    .stack-renderer__frame {
+      padding: 6px 10px;
+      font-size: 11.5px;
+    }
+  }
+
+  &__header {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 0 4px;
+    flex-shrink: 0;
+  }
+
+  &__title {
+    color: var(--color-text-primary, #1f2937);
+    font-family: 'Fira Code', 'Consolas', monospace;
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  &__count {
+    padding: 2px 8px;
+    border-radius: 999px;
+    background-color: color-mix(in srgb, var(--color-text-primary, #6b7280) 10%, var(--color-surface, #ffffff));
+    color: var(--color-text-secondary, #6b7280);
+    font-family: 'Fira Code', 'Consolas', monospace;
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  &__action-slot {
+    width: 100%;
+    height: 36px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  &__mouth-label {
+    font-family: 'Fira Code', 'Consolas', monospace;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: var(--color-text-tertiary, #9ca3af);
+  }
+
+  &__action {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+    padding: 5px 12px;
+    border-radius: 8px;
+    font-family: 'Fira Code', 'Consolas', monospace;
+    font-size: 12px;
+    color: #ffffff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+
+    &--push {
+      background-color: var(--color-viz-active, #7c3aed);
+      animation: yaraStackPushIn 0.28s ease-out;
+    }
+
+    &--pop {
+      background-color: var(--color-viz-swapping, #ef4444);
+      animation: yaraStackPopOut 0.32s ease-out;
+    }
+  }
+
+  &__bucket {
+    flex: 1 1 0;
+    width: 100%;
+    min-height: 150px;
+    display: flex;
+    flex-direction: column-reverse;
+    justify-content: flex-start;
+    gap: 8px;
+    padding: 12px 12px 14px;
+    overflow-y: auto;
+    box-sizing: border-box;
+    border-left: 3px solid color-mix(in srgb, var(--color-text-primary, #6b7280) 42%, transparent);
+    border-right: 3px solid color-mix(in srgb, var(--color-text-primary, #6b7280) 42%, transparent);
+    border-bottom: 3px solid color-mix(in srgb, var(--color-text-primary, #6b7280) 42%, transparent);
+    border-top: 1px dashed color-mix(in srgb, var(--color-text-primary, #6b7280) 18%, transparent);
+    border-radius: 0 0 14px 14px;
+    background: linear-gradient(
+      to top,
+      color-mix(in srgb, var(--color-text-primary, #6b7280) 7%, var(--color-surface, #ffffff)),
+      color-mix(in srgb, var(--color-text-primary, #6b7280) 2%, var(--color-surface, #ffffff))
+    );
+  }
+
+  &__empty {
+    margin: auto;
+    padding: 10px 16px;
+    border-radius: 8px;
+    border: 1px dashed color-mix(in srgb, var(--color-text-primary, #6b7280) 25%, transparent);
+    color: var(--color-text-tertiary, #9ca3af);
+    font-family: 'Fira Code', 'Consolas', monospace;
+    font-size: 12px;
+  }
+
+  &__frame {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 12px;
+    border-radius: 8px;
+    box-sizing: border-box;
+    border: 1.5px solid color-mix(in srgb, var(--color-text-primary, #6b7280) 34%, transparent);
+    background-color: color-mix(in srgb, var(--color-text-primary, #6b7280) 12%, var(--color-surface, #ffffff));
+    color: var(--color-text-primary, #1f2937);
+    font-family: 'Fira Code', 'Consolas', monospace;
+    font-size: 12.5px;
+    font-weight: 600;
+    transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+
+    &--top {
+      background-color: var(--color-viz-active, #7c3aed);
+      border-color: color-mix(in srgb, var(--color-viz-active, #7c3aed) 75%, #ffffff);
+      color: #ffffff;
+      box-shadow: 0 4px 14px color-mix(in srgb, var(--color-viz-active, #7c3aed) 35%, transparent);
+    }
+
+    &--pushing {
+      animation: yaraStackPushIn 0.28s ease-out;
+    }
+  }
+
+  &__frame-index {
+    font-size: 10.5px;
+    opacity: 0.72;
+    flex-shrink: 0;
+  }
+
+  &__frame-label {
+    flex: 1;
+    text-align: center;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__top-tag {
+    flex-shrink: 0;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background-color: rgba(255, 255, 255, 0.22);
+    color: #ffffff;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+}
+
+@keyframes yaraStackPushIn {
+  from {
+    opacity: 0.25;
+    transform: translateY(-14px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes yaraStackPopOut {
+  from {
+    opacity: 0.35;
+    transform: translateY(12px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
