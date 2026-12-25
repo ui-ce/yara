@@ -30,15 +30,29 @@ export class AuthService {
   public readonly isSubmitting = signal(false);
 
   public constructor() {
-    supabase.auth.getSession().then(({ data }) => {
-      this.applySession(data.session);
+    const fallbackTimer = setTimeout(() => {
       this.isInitializing.set(false);
-    });
+    }, 3500);
+
+    supabase.auth
+      .getSession()
+      .then(({ data }) => {
+        this.applySession(data.session);
+      })
+      .catch(() => {
+        this.currentUser.set(null);
+      })
+      .finally(() => {
+        clearTimeout(fallbackTimer);
+        this.isInitializing.set(false);
+      });
 
     // Keeps currentUser in sync with token refreshes, sign-outs from
     // another tab, etc. — not just the explicit login()/logout() calls below.
     supabase.auth.onAuthStateChange((_event, session) => {
       this.applySession(session);
+      clearTimeout(fallbackTimer);
+      this.isInitializing.set(false);
     });
   }
 

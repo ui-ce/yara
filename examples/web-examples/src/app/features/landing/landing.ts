@@ -1,4 +1,4 @@
-import { Component, Injectable, signal } from '@angular/core';
+import { Component, Injectable, OnInit, effect, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { AlgoHeader, type HeaderNavLink } from '../../layout/header/header';
 import { AlgoFooter } from '../../layout/footer/footer';
@@ -9,6 +9,10 @@ import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { translate } from '../../core/i18n/translations';
 import { ThemeService } from '../../core/services/theme.service';
 import { LanguageService, type Language } from '../../core/services/language.service';
+import { AuthService } from '../../core/services/auth.service';
+import { AlgorithmCatalogService } from '../../core/services/algorithm-catalog.service';
+import { getTagLabel } from '../../core/data/builtin-algorithms';
+import type { AlgorithmRecord } from '../../core/models/algorithm-catalog.model';
 import type { AlgorithmData } from '../../components/home/models/algorithm-data.type';
 
 export type AlgorithmCategory = 'sorting' | 'searching' | 'graph';
@@ -17,15 +21,18 @@ export interface LandingAlgorithm extends AlgorithmData {
   readonly category: AlgorithmCategory;
 }
 
-// Reuses the exact translation keys already defined in home.translation.ts
-// (home.algorithm.*) so algorithm names/descriptions stay in sync with the
-// existing /home grid instead of forking into a second copy that could
-// drift out of translation. Only `category` is added here — the card's
-// icon and hover reveal are keyed off category now (bars for
-// sorting/searching, a small tree for graph), not a per-algorithm
-// variant, matching the reference design.
-// Exported so the Home page (/home, the full algorithm catalog) can
-// reuse this exact list instead of maintaining its own duplicate copy.
+// Built-in starter slugs that already exist in the fixed Sorting / Graph / Searching
+// curriculum above. Hidden from the Landing page's Community showcase to avoid
+// feeling repetitive, while remaining available in the /custom-algorithm playground.
+const CURRICULUM_DUPLICATE_SLUGS = new Set([
+  'nl-bubble-sort',
+  'nl-insertion-sort',
+  'nl-binary-search',
+  'nl-bfs-graph',
+  'nl-dfs-graph',
+  'py-quick-sort',
+]);
+
 export const LANDING_ALGORITHMS: LandingAlgorithm[] = [
   {
     nameKey: 'home.algorithm.bubbleSort.name',
@@ -116,59 +123,55 @@ export const LANDING_ALGORITHMS: LandingAlgorithm[] = [
     category: 'graph',
   },
   {
-      nameKey: 'home.algorithm.graphExplorer.name',
-      classKey: 'home.algorithm.graphExplorer.class',
-      descriptionKey: 'home.algorithm.graphExplorer.description',
-      imgUrl: '',
-      route: 'graph-explorer/conductance',
-      category: 'graph',
-    },
-    {
-      nameKey: 'home.algorithm.graphBfs.name',
-      classKey: 'home.algorithm.graphBfs.class',
-      descriptionKey: 'home.algorithm.graphBfs.description',
-      imgUrl: '',
-      route: 'graph-explorer/bfs',
-      category: 'graph',
-    },
-    {
-      nameKey: 'home.algorithm.dfsCycle.name',
-      classKey: 'home.algorithm.dfsCycle.class',
-      descriptionKey: 'home.algorithm.dfsCycle.description',
-      imgUrl: '',
-      route: 'graph-explorer/dfs-cycle',
-      category: 'graph',
-    },
-    {
-      nameKey: 'home.algorithm.connectedComponents.name',
-      classKey: 'home.algorithm.connectedComponents.class',
-      descriptionKey: 'home.algorithm.connectedComponents.description',
-      imgUrl: '',
-      route: 'graph-explorer/components',
-      category: 'graph',
-    },
-    {
-      nameKey: 'home.algorithm.primMst.name',
-      classKey: 'home.algorithm.primMst.class',
-      descriptionKey: 'home.algorithm.primMst.description',
-      imgUrl: '',
-      route: 'graph-explorer/prim',
-      category: 'graph',
-    },
-    {
-      nameKey: 'home.algorithm.kruskalMst.name',
-      classKey: 'home.algorithm.kruskalMst.class',
-      descriptionKey: 'home.algorithm.kruskalMst.description',
-      imgUrl: '',
-      route: 'graph-explorer/kruskal',
-      category: 'graph',
-    },
+    nameKey: 'home.algorithm.graphExplorer.name',
+    classKey: 'home.algorithm.graphExplorer.class',
+    descriptionKey: 'home.algorithm.graphExplorer.description',
+    imgUrl: '',
+    route: 'graph-explorer/conductance',
+    category: 'graph',
+  },
+  {
+    nameKey: 'home.algorithm.graphBfs.name',
+    classKey: 'home.algorithm.graphBfs.class',
+    descriptionKey: 'home.algorithm.graphBfs.description',
+    imgUrl: '',
+    route: 'graph-explorer/bfs',
+    category: 'graph',
+  },
+  {
+    nameKey: 'home.algorithm.dfsCycle.name',
+    classKey: 'home.algorithm.dfsCycle.class',
+    descriptionKey: 'home.algorithm.dfsCycle.description',
+    imgUrl: '',
+    route: 'graph-explorer/dfs-cycle',
+    category: 'graph',
+  },
+  {
+    nameKey: 'home.algorithm.connectedComponents.name',
+    classKey: 'home.algorithm.connectedComponents.class',
+    descriptionKey: 'home.algorithm.connectedComponents.description',
+    imgUrl: '',
+    route: 'graph-explorer/components',
+    category: 'graph',
+  },
+  {
+    nameKey: 'home.algorithm.primMst.name',
+    classKey: 'home.algorithm.primMst.class',
+    descriptionKey: 'home.algorithm.primMst.description',
+    imgUrl: '',
+    route: 'graph-explorer/prim',
+    category: 'graph',
+  },
+  {
+    nameKey: 'home.algorithm.kruskalMst.name',
+    classKey: 'home.algorithm.kruskalMst.class',
+    descriptionKey: 'home.algorithm.kruskalMst.description',
+    imgUrl: '',
+    route: 'graph-explorer/kruskal',
+    category: 'graph',
+  },
 ];
 
-// Product tour cards (section 3.5, between Features and the Battle
-// section). `image` is a filename under public/screenshots/ — this
-// project serves static files straight from the top-level `public/`
-// folder (see angular.json's assets glob), not `src/assets/`.
 interface TourItem {
   readonly titleKey: string;
   readonly descriptionKey: string;
@@ -197,26 +200,10 @@ const TOUR_ITEMS: TourItem[] = [
   },
 ];
 
-// Landing is the marketing/first-impression page and is deliberately
-// always dark + English + LTR, independent of whatever theme/language
-// the person has chosen elsewhere in the app (see landing.html:
-// [showThemeToggle]="false" [showLanguageToggle]="false" — there's no
-// way to change it from this page anyway). These two stand in for the
-// real ThemeService/LanguageService *only within Landing's own
-// component subtree* (see providers below), so every '| translate'
-// call and every themeService/languageService read inside Landing (and
-// its children: AlgoHeader, AlgoFooter, AlgoPickerCard, MiniSortDemo)
-// resolves to a fixed dark/English value. Deliberately doesn't touch
-// document.documentElement or localStorage — the person's real
-// preference, used by every other route, is left completely alone and
-// is exactly what they'll see again the moment they navigate away.
 @Injectable()
 class LandingLockedThemeService {
   public readonly themeMode = signal<'light' | 'dark'>('dark');
-  public toggle(): void {
-    // No-op — see class comment above. Exists only so this satisfies
-    // the same shape AlgoHeader's bindings expect from ThemeService.
-  }
+  public toggle(): void {}
 }
 
 @Injectable()
@@ -229,13 +216,6 @@ class LandingLockedLanguageService {
 @Component({
   selector: 'algo-landing',
   imports: [AlgoHeader, AlgoFooter, AlgoButton, AlgoPickerCard, MiniSortDemo, TranslatePipe, RouterLink],
-  // Forces the CSS side of dark + LTR for this page's whole subtree —
-  // [data-theme='dark'] and dir='ltr' are plain attribute selectors in
-  // the token/RTL stylesheets (not html[data-theme=...]-scoped), so
-  // setting them here on <algo-landing> itself cascades to every
-  // descendant exactly like setting them on <html> would, but scoped
-  // to just this page. lang='en' likewise overrides <html lang="fa">
-  // for anything inside Landing that depends on it.
   host: {
     'data-theme': 'dark',
     dir: 'ltr',
@@ -248,22 +228,37 @@ class LandingLockedLanguageService {
   templateUrl: './landing.html',
   styleUrl: './landing.scss',
 })
-export class Landing {
+export class Landing implements OnInit {
   protected readonly sortingAlgorithms = LANDING_ALGORITHMS.filter((a) => a.category === 'sorting');
   protected readonly searchingAlgorithms = LANDING_ALGORITHMS.filter((a) => a.category === 'searching');
   protected readonly graphAlgorithms = LANDING_ALGORITHMS.filter((a) => a.category === 'graph');
   protected readonly tourItems = TOUR_ITEMS;
 
+  protected selectedCommunityTag: string | null = null;
+  protected readonly myAlgorithms = signal<AlgorithmRecord[]>([]);
+  protected readonly isLoadingMine = signal(false);
+
   public constructor(
     private readonly _router: Router,
     protected readonly themeService: ThemeService,
     protected readonly languageService: LanguageService,
-  ) {}
+    protected readonly authService: AuthService,
+    protected readonly algorithmCatalog: AlgorithmCatalogService,
+  ) {
+    effect(() => {
+      const user = this.authService.currentUser();
+      if (!user) {
+        this.myAlgorithms.set([]);
+        return;
+      }
+      void this.refreshMyAlgorithms();
+    });
+  }
 
-  // Built from a getter (not a stored field) so it recomputes with the
-  // translated label whenever currentLanguage() changes, without extra
-  // wiring — cheap enough for five short strings evaluated on change
-  // detection.
+  public ngOnInit(): void {
+    void this.algorithmCatalog.loadApproved();
+  }
+
   protected get navLinks(): HeaderNavLink[] {
     const lang = this.languageService.currentLanguage();
     return [
@@ -275,12 +270,74 @@ export class Landing {
     ];
   }
 
+  protected get communityAlgorithms(): AlgorithmRecord[] {
+    return this.algorithmCatalog
+      .approvedAlgorithms()
+      .filter((item) => !(item.isBuiltin && item.slug && CURRICULUM_DUPLICATE_SLUGS.has(item.slug)));
+  }
+
+  protected get communityTags(): string[] {
+    const seen = new Set<string>();
+    const tags: string[] = [];
+    for (const item of this.communityAlgorithms) {
+      for (const tag of item.tags) {
+        if (!seen.has(tag)) {
+          seen.add(tag);
+          tags.push(tag);
+        }
+      }
+    }
+    return tags;
+  }
+
+  protected get filteredCommunityAlgorithms(): AlgorithmRecord[] {
+    const tag = this.selectedCommunityTag;
+    if (!tag) {
+      return this.communityAlgorithms;
+    }
+    return this.communityAlgorithms.filter((item) => item.tags.includes(tag));
+  }
+
+  protected selectCommunityTag(tag: string | null): void {
+    this.selectedCommunityTag = this.selectedCommunityTag === tag ? null : tag;
+  }
+
+  protected tagLabel(tagId: string): string {
+    return getTagLabel(tagId, 'en');
+  }
+
+  protected addAlgorithmForCategory(tag: string | null): void {
+    void this._router.navigate(['/submit-algorithm'], {
+      queryParams: tag ? { tag } : undefined,
+    });
+  }
+
+  protected openPlayground(): void {
+    void this._router.navigate(['/custom-algorithm']);
+  }
+
+  protected openCustomAlgorithm(record: AlgorithmRecord): void {
+    void this._router.navigate(['/custom-algorithm'], {
+      queryParams: { id: record.id },
+    });
+  }
+
+  protected statusLabel(status: AlgorithmRecord['status']): string {
+    if (status === 'approved') return 'Approved';
+    if (status === 'rejected') return 'Rejected';
+    return 'Pending Review';
+  }
+
   protected goToRoute(route: string): void {
     this._router.navigateByUrl(`/${route}`);
   }
 
   protected goToRegister(): void {
     this._router.navigateByUrl('/register');
+  }
+
+  protected goToLogin(): void {
+    this._router.navigateByUrl('/login');
   }
 
   protected goToQuiz(): void {
@@ -295,10 +352,17 @@ export class Landing {
     document.getElementById('landing-picker')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
-  // Background image path for a tour frame, built here rather than
-  // inline in the template so a future real-asset-pipeline swap only
-  // touches one place.
   protected tourImagePath(image: string): string {
     return `/screenshots/${image}`;
+  }
+
+  private async refreshMyAlgorithms(): Promise<void> {
+    this.isLoadingMine.set(true);
+    try {
+      const { records } = await this.algorithmCatalog.listMySubmissions();
+      this.myAlgorithms.set(records);
+    } finally {
+      this.isLoadingMine.set(false);
+    }
   }
 }

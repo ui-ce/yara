@@ -13,7 +13,7 @@
         <label class="text-body-medium" for="custom-python-editor">
           {{ editorLabel }}
         </label>
-        <div style="display: flex; gap: 6px;">
+        <div class="algo-custom-page__engine-controls">
           <button
             type="button"
             class="algo-custom-page__language-badge"
@@ -39,6 +39,48 @@
             Python
           </button>
         </div>
+      </div>
+
+      <div class="algo-custom-page__catalog-bar">
+        <div class="algo-custom-page__catalog-row">
+          <select
+            class="algo-custom-page__catalog-select"
+            [ngModel]="selectedCatalogId"
+            (ngModelChange)="onSelectCatalogAlgorithm($event)"
+          >
+            <option value="">
+              {{ isFa ? 'انتخاب الگوریتم از کتابخانه...' : 'Load from library...' }}
+            </option>
+            @for (algo of filteredCatalogAlgorithms; track algo.id) {
+              <option [value]="algo.id">
+                {{ algorithmTitle(algo) }}
+              </option>
+            }
+          </select>
+        </div>
+
+        @if (availableTagsForEngine.length > 0) {
+          <div class="algo-custom-page__tag-chips">
+            <button
+              type="button"
+              class="algo-custom-page__tag-chip"
+              [class.algo-custom-page__tag-chip--active]="selectedTag === null"
+              (click)="selectTag(null)"
+            >
+              {{ isFa ? 'همه' : 'All' }}
+            </button>
+            @for (tag of availableTagsForEngine; track tag) {
+              <button
+                type="button"
+                class="algo-custom-page__tag-chip"
+                [class.algo-custom-page__tag-chip--active]="selectedTag === tag"
+                (click)="selectTag(tag)"
+              >
+                #{{ tagLabel(tag) }}
+              </button>
+            }
+          </div>
+        }
       </div>
 
       <div

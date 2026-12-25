@@ -29,7 +29,7 @@ export class AdminTablesPage implements OnInit {
   // — shown as quick picks. The input below still accepts any table
   // name, known or not, since this isn't meant to be an exhaustive
   // list that needs updating every time a table's added.
-  protected readonly knownTables = ['test_questions', 'algorithm_content', 'quiz_attempts', 'profiles'];
+  protected readonly knownTables = ['custom_algorithms', 'test_questions', 'algorithm_content', 'quiz_attempts', 'profiles'];
 
   protected tableName = this.knownTables[0];
   protected filters: FilterDraft[] = [{ column: '', value: '' }];
