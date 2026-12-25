@@ -1,0 +1,294 @@
+%% ACM Transactions on Computing Education (TOCE) — Submission Template
+%% For camera-ready version, change [manuscript,screen,review] to [acmsmall].
+\documentclass[manuscript,screen,review]{acmart}
+
+\usepackage{booktabs}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, shapes.geometric}
+
+%% Journal metadata
+\acmJournal{TOCE}
+\acmYear{2026}
+
+%% Code listing styling for YARA NL pseudocode
+\lstdefinelanguage{YaraNL}{
+  morekeywords={if,elif,else,while,for,in,not,to,downto,repeat,break,continue,pass,def,return,swap,push,pop,pop_front,del,print,true,false,len,abs,min,max},
+  sensitive=true,
+  morecomment=[l]{\#},
+  morestring=[b]",
+  morestring=[b]'
+}
+
+\lstset{
+  language=YaraNL,
+  basicstyle=\ttfamily\small,
+  keywordstyle=\bfseries\color{blue!70!black},
+  commentstyle=\itshape\color{gray!75!black},
+  stringstyle=\color{teal!70!black},
+  numbers=left,
+  numberstyle=\tiny\color{gray},
+  stepnumber=1,
+  numbersep=8pt,
+  frame=single,
+  breaklines=true,
+  showstringspaces=false,
+  captionpos=b
+}
+
+\begin{document}
+
+\title[YARA: A Bilingual, Extensible Algorithm Visualization Platform]{%
+  YARA: A Bilingual, Extensible Algorithm Visualization Platform with a WebAssembly Algorithmic Pseudocode Engine%
+}
+
+%% TODO: Fill in co-authors, supervisor, and institutional affiliation
+\author{Mahdi Rafiei}
+\email{mahdi.rafiei@example.edu}
+\affiliation{%
+  \institution{Department of Computer Engineering}
+  \city{Isfahan}
+  \country{Iran}
+}
+
+\author{[Supervisor Name]}
+\email{supervisor@example.edu}
+\affiliation{%
+  \institution{Department of Computer Engineering}
+  \city{Isfahan}
+  \country{Iran}
+}
+
+\renewcommand{\shortauthors}{Rafiei et al.}
+
+\begin{abstract}
+Algorithm Visualization (AV) tools have long been recognized as valuable pedagogical aids in undergraduate Data Structures and Algorithms courses, yet their classroom adoption remains constrained by three persistent barriers: (i) static, hard-coded visualizations that prevent instructors and students from authoring custom algorithms without programming-language boilerplate, (ii) tightly coupled rendering architectures that hinder reuse across web and print media, and (iii) limited native support for bilingual and right-to-left (RTL) learners.
+We present \textbf{YARA}, an open, bilingual (English/Persian) web platform for interactive algorithm education. YARA combines a structured \emph{Learn--Practice--Test--Compare} curriculum with an extensible custom visualization playground powered by a decoupled \texttt{Recorder $\rightarrow$ Framer $\rightarrow$ Renderer} contract. At its core is \texttt{nl-engine}, an algorithmic pseudocode domain-specific language implemented in Rust and compiled to WebAssembly (WASM). Featuring a hand-written top-down recursive-descent parser (LL family) and a tracing tree-walking AST interpreter, \texttt{nl-engine} executes textbook-style pseudocode natively in the browser with sub-millisecond startup, automatically synthesizing interactive Bar Chart, Graph, 2D Array, and vertical Stack/Call Stack visualizations alongside a Pyodide-based Python backend. To support long-term classroom extensibility, YARA integrates a hybrid algorithm repository backed by Git-tracked seed modules and PostgreSQL with GIN-indexed bilingual tags and Row-Level Security (RLS) moderation workflows. We detail YARA's pedagogical design, formal language specification, and system architecture, and outline an empirical user study protocol to evaluate learning gains, cognitive load, and usability in an undergraduate algorithms course.
+\end{abstract}
+
+\begin{CCSXML}
+<ccs2012>
+ <concept>
+  <concept_id>10010405.10010489.10010491</concept_id>
+  <concept_desc>Applied computing~Interactive learning environments</concept_desc>
+  <concept_significance>500</concept_significance>
+ </concept>
+ <concept>
+  <concept_id>10003456.10003457.10003527.10003531</concept_id>
+  <concept_desc>Social and professional topics~Computing education programs</concept_desc>
+  <concept_significance>500</concept_significance>
+ </concept>
+ <concept>
+  <concept_id>10011007.10011006.10011050.10011017</concept_id>
+  <concept_desc>Software and its engineering~Domain specific languages</concept_desc>
+  <concept_significance>300</concept_significance>
+ </concept>
+</ccs2012>
+\end{CCSXML}
+
+\ccsdesc[500]{Applied computing~Interactive learning environments}
+\ccsdesc[500]{Social and professional topics~Computing education programs}
+\ccsdesc[300]{Software and its engineering~Domain specific languages}
+
+\keywords{Algorithm visualization, computing education, domain-specific language, WebAssembly, pseudocode execution, bilingual learning environments}
+
+\maketitle
+
+%% ============================================================================
+\section{Introduction}
+\label{sec:intro}
+
+Understanding the dynamic execution of algorithms---how pointers advance, graphs are explored, and recursive call frames unwind---is a foundational hurdle in undergraduate Computer Science education~\cite{shaffer2010algorithm, sorva2013review}. While Algorithm Visualization (AV) systems have demonstrated pedagogical value when paired with active learner engagement~\cite{hundhausen2002meta, naps2002exploring}, many widely used platforms suffer from structural limitations that restrict their utility in diverse classrooms.
+
+First, conventional AV platforms rely on fixed libraries of pre-scripted animations. When an instructor wants to demonstrate a lecture-specific variant, or when a student wishes to test their own pseudocode, they must either write verbose visualization API calls or switch to general-purpose debuggers that lack high-level data-structure abstractions. Second, platforms that execute general-purpose languages in the browser (e.g., via full Python runtimes) incur heavy initialization latency and network dependencies. Third, the vast majority of computing education tools assume English-only, left-to-right (LTR) interfaces, creating extraneous cognitive load for students studying in right-to-left (RTL) languages such as Persian or Arabic.
+
+To address these gaps, we designed and built \textbf{YARA}, an interactive, bilingual (English/Persian) algorithm learning and authoring platform. Rather than treating visualization as a collection of ad-hoc animations, YARA separates \emph{execution tracing} from \emph{visual rendering} through strict, language-agnostic JSON contracts (\texttt{Recorder $\rightarrow$ Framer $\rightarrow$ Renderer}). Building on this pipeline, YARA introduces a lightweight algorithmic pseudocode engine (\texttt{nl-engine}) compiled from Rust to WebAssembly, allowing learners to write readable, textbook-like pseudocode and immediately inspect synchronized animations, variables, and call stacks entirely offline in the browser.
+
+Specifically, this paper makes the following contributions:
+\begin{enumerate}
+  \item \textbf{A Decoupled, Multi-Target Visualization Architecture:} We present YARA's contract-driven \texttt{Recorder $\rightarrow$ Framer $\rightarrow$ Renderer} pipeline, enabling identical execution traces to render interactively in Angular on the web and portably to static targets (e.g., \LaTeX/TikZ).
+  \item \textbf{An Algorithmic Pseudocode DSL in Rust/WASM (\texttt{nl-engine}):} We formalize an indentation-based pseudocode language with native algorithmic primitives (\texttt{swap}, \texttt{push}, \texttt{pop}, \texttt{pop\_front}, inclusive \texttt{to/downto} loops), parsed via a hand-written LL-family recursive-descent parser and executed by a bounded, tracing AST interpreter.
+  \item \textbf{Automatic Multi-Modal Visualization Synthesis:} We show how structured trace events automatically drive Bar Charts, Node-Edge Graphs, Vertical Stacks/Call Stacks, and auxiliary 2D Arrays across both \texttt{nl-engine} and an accompanying Pyodide Python runner.
+  \item \textbf{Extensible Community Library with Instructor Moderation:} We describe a hybrid repository architecture combining Git-tracked starter seeds with PostgreSQL (GIN-indexed bilingual tags and Row-Level Security) so students and instructors can submit, validate, review, and share custom algorithms safely.
+\end{enumerate}
+
+%% ============================================================================
+\section{Related Work}
+\label{sec:related}
+
+Research on algorithm visualization emphasizes that passive viewing alone rarely yields durable learning gains; instead, effectiveness correlates strongly with the \emph{engagement taxonomy} proposed by Naps et al.~\cite{naps2002exploring} (Viewing, Responding, Changing, Constructing, and Presenting) and verified in meta-analyses by Hundhausen et al.~\cite{hundhausen2002meta}.
+
+Several mature platforms represent distinct points in the design space:
+\begin{itemize}
+  \item \textbf{VisuAlgo}~\cite{halim2012visualgo} provides rich, curated visualizations and online quizzes across data structures and graph algorithms, but limits users to pre-built algorithms without a custom pseudocode compiler.
+  \item \textbf{Python Tutor}~\cite{guo2013online} excels at line-by-line memory and stack-frame visualization for real programming languages, yet renders generic heap/reference diagrams rather than domain-specific algorithmic views (e.g., sorting bars or graph traversal overlays) and requires server-side or heavy client runtimes.
+  \item \textbf{OpenDSA}~\cite{fouh2014design} integrates interactive visualizations and proficiency exercises directly into e-textbooks, demonstrating strong classroom integration, though authoring new visualizations requires JavaScript/JSAV programming.
+\end{itemize}
+
+Table~\ref{tab:related-comparison} positions YARA relative to existing tools across authoring flexibility, client-side execution, automatic visualization synthesis, bilingual RTL support, and moderated community extensibility.
+
+\begin{table}[t]
+  \caption{Qualitative comparison of YARA with representative algorithm and program visualization platforms.}
+  \label{tab:related-comparison}
+  \centering
+  \begin{tabular}{lccccc}
+    \toprule
+    \textbf{Platform} & \textbf{Custom Code} & \textbf{Pseudocode DSL} & \textbf{Offline WASM} & \textbf{Auto Graph/Stack} & \textbf{Bilingual RTL} \\
+    \midrule
+    VisuAlgo~\cite{halim2012visualgo} & No & No & N/A & Curated only & Partial (LTR) \\
+    Python Tutor~\cite{guo2013online} & Yes (Py/JS/C) & No & No & Heap/Frames & No \\
+    OpenDSA~\cite{fouh2014design}     & Instructor JS & No & N/A & Curated only & No \\
+    \textbf{YARA (Ours)}              & \textbf{Yes (NL + Py)} & \textbf{Yes} & \textbf{Yes (Rust)} & \textbf{Yes (Auto)} & \textbf{Yes (EN/FA)} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+%% ============================================================================
+\section{Pedagogical Design Principles}
+\label{sec:pedagogy}
+
+YARA's user experience is organized around four progressive stages aligned with Naps et al.'s engagement taxonomy~\cite{naps2002exploring}:
+\begin{enumerate}
+  \item \textbf{Learn (Viewing):} Bilingual conceptual explanations and complexity summaries paired with step-by-step walkthroughs.
+  \item \textbf{Practice (Changing):} Interactive playback controls (step forward/backward, play/pause, reset) with synchronized active-line highlighting and live variable inspection.
+  \item \textbf{Test (Responding):} Multi-difficulty quizzes (\emph{Easy}, \emph{Medium}, \emph{Hard}) spanning conceptual, execution-trace, and code-reasoning questions, backed by persistent attempt analytics.
+  \item \textbf{Author \& Share (Constructing \& Presenting):} A dedicated custom playground (\texttt{/custom-algorithm}) and a separate submission workflow (\texttt{/submit-algorithm}) allowing learners to write algorithms in any topic, validate them immediately, and submit them for instructor approval.
+\end{enumerate}
+
+%% ============================================================================
+\section{System Architecture}
+\label{sec:architecture}
+
+\subsection{Decoupled Pipeline: Recorder, Framer, and Renderer}
+\label{sec:pipeline}
+
+YARA enforces a strict three-stage visualization architecture governed by formal contracts:
+\begin{itemize}
+  \item \textbf{Recorder:} Captures atomic structural mutations as \texttt{Command} objects grouped into \texttt{CommandGroup} steps (a \texttt{Recording}), supporting \texttt{Chart}, \texttt{Graph}, \texttt{Array2D}, and \texttt{Log} abstractions.
+  \item \textbf{Framer:} Consumes a \texttt{Recording} and materializes an \texttt{Animation}---a pure sequence of immutable \texttt{Frame} snapshots containing typed \texttt{FrameState} objects.
+  \item \textbf{Renderer:} Iterates over frames and dispatches each abstraction to a target-specific renderer (e.g., Angular web components or \LaTeX/TikZ generators) without any dependency on how the algorithm was executed.
+\end{itemize}
+
+\begin{figure}[t]
+  \centering
+  \begin{tikzpicture}[
+    node distance=1.0cm and 1.1cm,
+    box/.style={rectangle, rounded corners=4pt, draw=black!70, fill=blue!6, minimum width=2.4cm, minimum height=0.95cm, align=center, font=\small},
+    arrow/.style={-{Stealth[length=2.5mm]}, thick}
+  ]
+    \node[box] (src) {User Code\\(NL / Python)};
+    \node[box, right=of src] (eng) {Execution Engine\\(WASM / Pyodide)};
+    \node[box, right=of eng] (rec) {Recorder\\(CommandGroups)};
+    \node[box, right=of rec] (frm) {Framer\\(Frame Snapshots)};
+    \node[box, right=of frm] (rnd) {Renderer\\(Angular / TikZ)};
+
+    \draw[arrow] (src) -- (eng);
+    \draw[arrow] (eng) -- (rec);
+    \draw[arrow] (rec) -- (frm);
+    \draw[arrow] (frm) -- (rnd);
+  \end{tikzpicture}
+  \caption{YARA's decoupled visualization pipeline connecting client-side execution traces to target-independent renderers.}
+  \label{fig:pipeline}
+\end{figure}
+
+\subsection{The Natural Language Pseudocode Engine (\texttt{nl-engine})}
+\label{sec:nl-engine}
+
+To eliminate programming-language boilerplate while retaining unambiguous semantics, we designed an indentation-sensitive algorithmic pseudocode DSL implemented in Rust ($\approx 4{,}300$ lines across parser, evaluator, executor, and trace modules) and compiled to WebAssembly via \texttt{wasm-bindgen}.
+
+\paragraph{Parser Classification (LL-Family, Non-LR).}
+The front-end consists of two cooperating hand-written top-down recursive-descent parsers with no shift-reduce (LR) tables:
+\begin{itemize}
+  \item \textbf{Statement Parser (\texttt{StmtParser}):} Preprocesses source lines by stripping \texttt{\#} comments (preserving quoted strings) and computing indentation depth. Keyword-led statements (\texttt{if}, \texttt{elif}, \texttt{else}, \texttt{while}, \texttt{for}, \texttt{repeat}, \texttt{def}, \texttt{swap}, \texttt{push}, \texttt{pop}, \texttt{pop\_front}, \texttt{del}, \texttt{return}, \texttt{print}) dispatch in LL(1) fashion; bounded single-line lookahead outside nested delimiters distinguishes assignments (\texttt{=}, \texttt{+=}, \texttt{-=}) from standalone function calls.
+  \item \textbf{Expression Parser (\texttt{ExprParser}):} A scannerless recursive-descent parser implementing an 8-level precedence ladder (\texttt{||}, \texttt{\&\&}, comparisons/\texttt{in}/\texttt{not in}, additive, multiplicative, unary \texttt{-}/\texttt{!}, postfix indexing \texttt{a[i][j]}, and primaries). Left recursion is eliminated via iteration to preserve left-associativity, requiring at most LL(2) lookahead.
+\end{itemize}
+
+\paragraph{Tracing Tree-Walking AST Interpreter.}
+Execution operates directly over the AST with strict browser safety bounds (maximum execution steps and maximum recursion call depth). When tracing is enabled (\texttt{with\_trace()}), each atomic operation emits a \texttt{TraceEvent} capturing the source line, call stack depth, lexical environment snapshot, and semantic \texttt{TraceAction} (\texttt{Assign}, \texttt{Swap}, \texttt{Push}, \texttt{Pop}, \texttt{Delete}, \texttt{LoopIter}, \texttt{Call}, \texttt{Return}, \texttt{Print}).
+
+\begin{lstlisting}[caption={Breadth-First Search written in YARA's NL pseudocode. Adjacency maps, queue operations, and membership checks automatically synthesize a live graph visualization.},label={lst:bfs}]
+graph = {0: [1, 2], 1: [3, 4], 2: [5], 3: [], 4: [5], 5: []}
+visited = {0: true}
+q = [0]
+order = []
+
+while len(q) > 0:
+    u = pop_front q
+    push u to order
+    for v in graph[u]:
+        if v not in visited:
+            visited[v] = true
+            push v to q
+
+print order
+\end{lstlisting}
+
+\subsection{Dual-Engine Execution and Automatic Visualization Synthesis}
+\label{sec:synthesis}
+
+YARA supports both \texttt{nl-engine} (Rust/WASM, zero external runtime dependencies, instantaneous startup) and standard Python executed inside a dedicated Web Worker powered by Pyodide (\texttt{sys.settrace}). Both runners feed into a unified structural inference layer that inspects execution traces and synthesizes visualizations without requiring explicit drawing calls from the user:
+\begin{enumerate}
+  \item \textbf{Graph Detection:} Top-level maps whose values represent neighbor lists or weighted adjacency maps automatically instantiate a \texttt{GraphRecorder} (inferring directed vs.\ undirected symmetry), highlighting frontier (\texttt{q}/\texttt{stack}), current, visited, and processed nodes alongside auxiliary 2D array panels.
+  \item \textbf{Bar Charts \& Multi-Panel Views:} Numeric arrays instantiate a \texttt{ChartRecorder} with semantic swap/pointer highlights and sorted-state detection, while accompanying lookup maps or result arrays (e.g., Hash Maps in Two Sum) render in a synchronized compact secondary panel.
+  \item \textbf{Vertical Stack \& Call Stack View:} Pure LIFO stacks and recursive procedures (e.g., Tower of Hanoi, Factorial) render in an open-top vertical stack container displaying \texttt{TOP} markers, animated \texttt{push}/\texttt{pop} operations with return values, and synchronized printed output.
+\end{enumerate}
+
+\subsection{Hybrid Community Algorithm Repository}
+\label{sec:repository}
+
+To balance human readability in version control with scalable querying and moderation, YARA adopts a hybrid storage architecture rather than a flat text-folder approach. Because algorithm execution occurs client-side in WASM and individual programs average 1--3~KB, database retrieval introduces negligible execution overhead while solving three critical requirements:
+\begin{itemize}
+  \item \textbf{Indexed Multi-Tag Bilingual Filtering:} Algorithms are stored in PostgreSQL (Supabase) in \texttt{public.custom\_algorithms} with bilingual titles/descriptions and a \texttt{text[]} tags column indexed via Generalized Inverted Index (\textbf{GIN}).
+  \item \textbf{Database-Enforced Moderation (RLS):} PostgreSQL Row-Level Security guarantees that authenticated learners can only insert rows with \texttt{status = 'pending'} and view approved records plus their own submissions, whereas only instructors with \texttt{is\_admin = true} can approve, reject, or attach review notes via \texttt{/admin/algorithms}.
+  \item \textbf{Validate-on-Write \& Git-Tracked Seeds:} Every submission is parsed and validated by \texttt{nl-engine} prior to database insertion to infer its visualization mode and catch syntax errors. Core starter examples remain version-controlled in code as idempotent seeds and offline fallbacks, and admins can export snapshots as plain text at any time.
+\end{itemize}
+
+%% ============================================================================
+\section{Illustrative Walkthroughs}
+\label{sec:walkthroughs}
+
+%% TODO: Insert screenshots of (a) Sorting bar chart, (b) BFS Graph + auxiliary queue/order panels,
+%% (c) Tower of Hanoi vertical Call Stack + Output, and (d) Landing page Community & My Algorithms sections.
+To illustrate YARA's breadth across CS2 topics, we highlight four end-to-end scenarios:
+\begin{itemize}
+  \item \textbf{Sorting \& Searching:} Bubble Sort, Insertion Sort, Quick Sort, and Binary Search highlight active indices, red swaps, and final sorted states.
+  \item \textbf{Multi-Structure Algorithms:} Two Sum renders the input array as a bar chart concurrently with the hash map (\texttt{seen}) and answer array (\texttt{ans}) in the secondary strip.
+  \item \textbf{Graph Traversal:} BFS and DFS automatically detect adjacency-map variables, render node/edge states, and synchronize the frontier queue/stack below the graph.
+  \item \textbf{Recursion \& Stack Frames:} Tower of Hanoi visualizes recursive activation frames pushing onto and popping from a vertical Call Stack while highlighting each newly printed disk move.
+\end{itemize}
+
+%% ============================================================================
+\section{Planned Empirical Evaluation}
+\label{sec:evaluation}
+
+%% NOTE FOR ADVISOR: This section establishes the study protocol to be filled with
+%% empirical results once the classroom study is conducted.
+To evaluate YARA's pedagogical impact in an authentic classroom setting, we plan a controlled quasi-experimental study in an undergraduate \emph{Design and Analysis of Algorithms} course ($N \ge 40$ students).
+
+\subsection{Research Questions}
+\begin{itemize}
+  \item \textbf{RQ1 (Learning Gains):} Do students using YARA's interactive visualizations and custom NL playground achieve higher pre-to-post-test gains on algorithm tracing tasks compared to static textbook/lecture materials?
+  \item \textbf{RQ2 (Authoring Accessibility):} How do authoring time, syntax error frequency, and perceived cognitive load compare when students implement and visualize an algorithm in YARA's \texttt{nl-engine} versus Python?
+  \item \textbf{RQ3 (Usability \& Bilingual Value):} How do students rate YARA's usability (System Usability Scale, SUS) and the utility of bilingual Persian/English explanations and tags?
+\end{itemize}
+
+\subsection{Study Design and Instruments}
+Participants will be randomly assigned to a treatment group (YARA) and a control group (standard static slides/textbook pseudocode) for a two-week module covering graph traversal (BFS/DFS) and recursion. Instruments include: (1) matched pre-test and post-test tracing assessments, (2) in-app telemetry from \texttt{quiz\_attempts} and compilation/runtime error counts, (3) cognitive load ratings (Paas 9-point mental effort scale), and (4) the System Usability Scale (SUS) questionnaire supplemented with open-ended qualitative feedback.
+
+%% ============================================================================
+\section{Threats to Validity and Limitations}
+\label{sec:threats}
+
+Currently, YARA's \texttt{nl-engine} targets introductory and intermediate algorithmic constructs (arrays, maps, graphs, stacks, queues, recursion) and intentionally omits object-oriented classes and pointer-based linked structures to keep syntax concise. Additionally, while the vertical Stack visualization runs smoothly in the Angular web frontend, elevating it to a first-class \texttt{StackRecorder} contract alongside \texttt{Chart}, \texttt{Graph}, and \texttt{Array2D} will further unify multi-target export (including TikZ). Empirical threats (sample size, novelty effect, prior Python proficiency) will be documented and mitigated via pre-test stratification during the upcoming classroom study.
+
+%% ============================================================================
+\section{Conclusion and Future Work}
+\label{sec:conclusion}
+
+We introduced YARA, a bilingual, extensible algorithm visualization platform combining a contract-driven visualization pipeline, a Rust/WASM algorithmic pseudocode engine, automatic multi-modal visualization synthesis, and a moderated community algorithm repository. Future work includes executing the planned classroom evaluation, adding a native \texttt{StackRecorder} and \texttt{TreeRecorder} to the formal recording contract, and supporting side-by-side algorithmic complexity telemetry for comparing student submissions.
+
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{references}
+
+\end{document}
