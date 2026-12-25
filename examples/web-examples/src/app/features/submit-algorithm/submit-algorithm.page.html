@@ -1,0 +1,361 @@
+<div class="submit-algo-page">
+  <algo-header
+    [breadcrumbs]="breadcrumbs"
+    [themeMode]="themeService.themeMode()"
+    (themeToggle)="themeService.toggle()"
+    [currentLanguage]="languageService.currentLanguage()"
+    (languageToggle)="languageService.toggle()"
+  />
+
+  <main class="submit-algo-page__main">
+    <header class="submit-algo-page__hero">
+      <div class="submit-algo-page__hero-copy">
+        <h1 class="submit-algo-page__title text-headline-large-emphasized">
+          {{ isFa ? 'ارسال الگوریتم جدید به کتابخانه یارا' : 'Submit a New Algorithm to YARA' }}
+        </h1>
+        <p class="submit-algo-page__subtitle text-body-medium">
+          @if (initialCategoryTag) {
+            {{
+              isFa
+                ? 'در حال ثبت الگوریتم برای مبحث #' + tagLabel(initialCategoryTag) + ' — پس از تایید مدرس/ادمین در کتابخانه منتشر می‌شود و همیشه در بخش «الگوریتم‌های من» قابل پیگیری است.'
+                : 'Submitting an algorithm for #' + tagLabel(initialCategoryTag) + ' — once reviewed by an instructor, it joins the community library and stays synced under My Algorithms.'
+            }}
+          } @else {
+            {{
+              isFa
+                ? 'الگوریتم خود را در هر موضوع دلخواه (مرتب‌سازی، گراف، حریصانه، درخت، پویا و...) بنویسید، اعتبارسنجی کنید و برای تایید ارسال نمایید.'
+                : 'Contribute an algorithm in any topic (Sorting, Graph, Greedy, Trees, DP, ...) — validate your code and submit it for instructor review.'
+            }}
+          }
+        </p>
+      </div>
+
+      <div class="submit-algo-page__steps">
+        <div class="submit-algo-page__step">
+          <span class="submit-algo-page__step-num">1</span>
+          <span>{{ isFa ? 'مشخصات و تگ‌ها' : 'Details & Tags' }}</span>
+        </div>
+        <div class="submit-algo-page__step">
+          <span class="submit-algo-page__step-num">2</span>
+          <span>{{ isFa ? 'کد و اعتبارسنجی' : 'Code & Validate' }}</span>
+        </div>
+        <div class="submit-algo-page__step">
+          <span class="submit-algo-page__step-num">3</span>
+          <span>{{ isFa ? 'تایید و انتشار' : 'Review & Publish' }}</span>
+        </div>
+      </div>
+    </header>
+
+    @if (authService.isInitializing()) {
+      <section class="submit-algo-page__card submit-algo-page__gate">
+        <p class="text-body-medium">{{ isFa ? 'در حال بررسی نشست کاربری...' : 'Checking session...' }}</p>
+      </section>
+    } @else if (!authService.currentUser()) {
+      <section class="submit-algo-page__card submit-algo-page__gate">
+        <h2 class="text-title-large">
+          {{ isFa ? 'برای ارسال الگوریتم وارد حساب خود شوید' : 'Sign in to submit an algorithm' }}
+        </h2>
+        <p class="text-body-medium">
+          {{
+            isFa
+              ? 'الگوریتم‌های ارسالی به حساب کاربری شما متصل می‌شوند تا وضعیت تایید (در انتظار / تایید شده / رد شده) را همیشه در بخش «الگوریتم‌های من» ببینید.'
+              : 'Submitted algorithms are linked to your account so you can track approval status anytime under My Algorithms.'
+          }}
+        </p>
+        <div class="submit-algo-page__gate-actions">
+          <a class="submit-algo-page__link-btn submit-algo-page__link-btn--primary" routerLink="/login">
+            {{ isFa ? 'ورود به حساب' : 'Sign In' }}
+          </a>
+          <a class="submit-algo-page__link-btn" routerLink="/register">
+            {{ isFa ? 'ایجاد حساب جدید' : 'Create Account' }}
+          </a>
+        </div>
+      </section>
+    } @else {
+      <section class="submit-algo-page__workspace">
+        <!-- Left column: Metadata & Tags -->
+        <div class="submit-algo-page__card submit-algo-page__form-col">
+          <div class="submit-algo-page__section-head">
+            <h2 class="text-title-large">{{ isFa ? 'اطلاعات الگوریتم' : 'Algorithm Details' }}</h2>
+            <div class="submit-algo-page__engine-switch">
+              <button
+                type="button"
+                class="submit-algo-page__pill"
+                [class.submit-algo-page__pill--active]="engineMode === 'nl'"
+                (click)="switchEngine('nl')"
+              >
+                NL Engine
+              </button>
+              <button
+                type="button"
+                class="submit-algo-page__pill"
+                [class.submit-algo-page__pill--active]="engineMode === 'python'"
+                (click)="switchEngine('python')"
+              >
+                Python
+              </button>
+            </div>
+          </div>
+
+          <div class="submit-algo-page__grid-2">
+            <label class="submit-algo-page__field">
+              <span>{{ isFa ? 'عنوان انگلیسی *' : 'English Title *' }}</span>
+              <input
+                type="text"
+                dir="ltr"
+                [(ngModel)]="titleEn"
+                placeholder="e.g. Bellman-Ford Shortest Path"
+              />
+            </label>
+
+            <label class="submit-algo-page__field">
+              <span>{{ isFa ? 'عنوان فارسی' : 'Persian Title' }}</span>
+              <input
+                type="text"
+                dir="rtl"
+                [(ngModel)]="titleFa"
+                placeholder="مثلاً کوتاه‌ترین مسیر بلمن-فورد"
+              />
+            </label>
+          </div>
+
+          <label class="submit-algo-page__field">
+            <span>{{ isFa ? 'توضیح انگلیسی' : 'English Description' }}</span>
+            <textarea
+              rows="2"
+              dir="ltr"
+              [(ngModel)]="descriptionEn"
+              placeholder="Briefly explain what the algorithm does and what learners will see..."
+            ></textarea>
+          </label>
+
+          <label class="submit-algo-page__field">
+            <span>{{ isFa ? 'توضیح فارسی' : 'Persian Description' }}</span>
+            <textarea
+              rows="2"
+              dir="rtl"
+              [(ngModel)]="descriptionFa"
+              placeholder="توضیح کوتاه درباره عملکرد الگوریتم..."
+            ></textarea>
+          </label>
+
+          <div class="submit-algo-page__grid-2">
+            <label class="submit-algo-page__field">
+              <span>{{ isFa ? 'سطح دشواری' : 'Difficulty' }}</span>
+              <select [(ngModel)]="difficulty">
+                <option value="beginner">{{ isFa ? 'مقدماتی' : 'Beginner' }}</option>
+                <option value="intermediate">{{ isFa ? 'متوسط' : 'Intermediate' }}</option>
+                <option value="advanced">{{ isFa ? 'پیشرفته' : 'Advanced' }}</option>
+              </select>
+            </label>
+
+            <label class="submit-algo-page__field">
+              <span>{{ isFa ? 'موضوع یا تگ‌های دلخواه (با ویرگول)' : 'Custom Topic / Extra Tags' }}</span>
+              <input
+                type="text"
+                dir="ltr"
+                [(ngModel)]="extraTags"
+                placeholder="greedy, tree, backtracking"
+              />
+            </label>
+          </div>
+
+          <div class="submit-algo-page__field">
+            <span>{{ isFa ? 'انتخاب تگ‌های موضوعی' : 'Topic Tags' }}</span>
+            <div class="submit-algo-page__tags">
+              @for (tagDef of allTagDefs; track tagDef.id) {
+                <button
+                  type="button"
+                  class="submit-algo-page__pill"
+                  [class.submit-algo-page__pill--active]="selectedTags.includes(tagDef.id)"
+                  (click)="toggleTag(tagDef.id)"
+                >
+                  #{{ tagLabel(tagDef.id) }}
+                </button>
+              }
+            </div>
+          </div>
+
+          @if (authService.currentUser()?.isAdmin) {
+            <label class="submit-algo-page__checkbox">
+              <input type="checkbox" [(ngModel)]="autoApprove" />
+              <span>
+                {{ isFa ? 'تایید و انتشار فوری در کتابخانه (دسترسی ادمین)' : 'Approve & publish immediately (Admin)' }}
+              </span>
+            </label>
+          }
+        </div>
+
+        <!-- Right column: Source code & Validation -->
+        <div class="submit-algo-page__card submit-algo-page__code-col">
+          <div class="submit-algo-page__section-head">
+            <h2 class="text-title-large">
+              {{ isFa ? 'کد منبع (' + (engineMode === 'nl' ? 'NL Engine' : 'Python') + ')' : 'Source Code (' + (engineMode === 'nl' ? 'NL Engine' : 'Python') + ')' }}
+            </h2>
+            <button
+              type="button"
+              class="submit-algo-page__validate-btn"
+              [disabled]="isValidating"
+              (click)="onValidateClick()"
+            >
+              {{
+                isValidating
+                  ? (isFa ? 'در حال بررسی...' : 'Checking...')
+                  : (isFa ? 'بررسی صحت کد' : 'Validate Code')
+              }}
+            </button>
+          </div>
+
+          <div #codeEditorHost class="submit-algo-page__editor" dir="ltr"></div>
+
+          @if (validationResult) {
+            <div
+              class="submit-algo-page__feedback"
+              [class.submit-algo-page__feedback--ok]="validationResult.valid"
+              [class.submit-algo-page__feedback--err]="!validationResult.valid"
+            >
+              @if (validationResult.valid) {
+                {{
+                  isFa
+                    ? 'کد معتبر است! نوع مصورسازی تشخیص داده‌شده: ' + validationResult.visualizationKind
+                    : 'Code is valid! Detected visualization mode: ' + validationResult.visualizationKind
+                }}
+              } @else {
+                @if (validationResult.line !== null) {
+                  <strong>{{ isFa ? 'خط' : 'Line' }} {{ validationResult.line }}:</strong>
+                }
+                {{ validationResult.error }}
+              }
+            </div>
+          }
+
+          @if (submitError) {
+            <div class="submit-algo-page__feedback submit-algo-page__feedback--err">
+              {{ submitError }}
+            </div>
+          }
+
+          @if (submittedRecord) {
+            <div class="submit-algo-page__feedback submit-algo-page__feedback--ok">
+              <div>
+                @if (submittedRecord.status === 'approved') {
+                  {{ isFa ? 'الگوریتم تایید و در کتابخانه منتشر شد.' : 'Algorithm approved and published to the library.' }}
+                } @else {
+                  {{
+                    isFa
+                      ? 'الگوریتم با موفقیت ارسال شد و در صف بررسی ادمین قرار گرفت.'
+                      : 'Algorithm submitted! It is now waiting for instructor approval.'
+                  }}
+                }
+              </div>
+              <div class="submit-algo-page__success-links">
+                <button
+                  type="button"
+                  class="submit-algo-page__inline-btn"
+                  (click)="openInVisualizer(submittedRecord)"
+                >
+                  {{ isFa ? 'مشاهده در مصورساز ←' : 'Open in Visualizer →' }}
+                </button>
+                <a class="submit-algo-page__inline-btn" routerLink="/">
+                  {{ isFa ? 'بازگشت به صفحه اصلی' : 'Back to Home' }}
+                </a>
+              </div>
+            </div>
+          }
+
+          <div class="submit-algo-page__submit-bar">
+            <algo-button
+              variant="primary"
+              size="medium"
+              [fullWidth]="true"
+              [text]="
+                isSubmitting
+                  ? (isFa ? 'در حال اعتبارسنجی و ارسال...' : 'Validating & Submitting...')
+                  : (isFa ? 'ارسال الگوریتم برای تایید' : 'Submit Algorithm for Review')
+              "
+              (click)="onSubmitClick()"
+            />
+          </div>
+        </div>
+      </section>
+
+      <!-- Bottom section: User's submissions tracker -->
+      <section class="submit-algo-page__card submit-algo-page__submissions">
+        <div class="submit-algo-page__section-head">
+          <h2 class="text-title-large">
+            {{ isFa ? 'ارسال‌های من' : 'My Submitted Algorithms' }}
+          </h2>
+          <span class="submit-algo-page__count">{{ mySubmissions().length }}</span>
+        </div>
+
+        @if (isLoadingSubmissions()) {
+          <p class="submit-algo-page__empty text-body-medium">
+            {{ isFa ? 'در حال بارگذاری...' : 'Loading your submissions...' }}
+          </p>
+        } @else if (mySubmissions().length === 0) {
+          <p class="submit-algo-page__empty text-body-medium">
+            {{
+              isFa
+                ? 'هنوز الگوریتمی ارسال نکرده‌اید. اولین الگوریتم خود را از فرم بالا ثبت کنید.'
+                : 'You have not submitted any algorithms yet. Use the form above to add your first one.'
+            }}
+          </p>
+        } @else {
+          <div class="submit-algo-page__sub-list">
+            @for (item of mySubmissions(); track item.id) {
+              <article class="submit-algo-page__sub-row">
+                <div class="submit-algo-page__sub-info">
+                  <div class="submit-algo-page__sub-title-line">
+                    <strong>{{ isFa ? (item.titleFa || item.titleEn) : item.titleEn }}</strong>
+                    <span class="submit-algo-page__status" [attr.data-status]="item.status">
+                      {{ statusLabel(item.status) }}
+                    </span>
+                    <span class="submit-algo-page__meta-badge">
+                      {{ item.engineMode === 'nl' ? 'NL Engine' : 'Python' }}
+                    </span>
+                    <span class="submit-algo-page__meta-badge">
+                      {{ item.visualizationKind }}
+                    </span>
+                  </div>
+
+                  <div class="submit-algo-page__sub-meta">
+                    <span>{{ item.createdAt | date: 'mediumDate' }}</span>
+                    @for (tag of item.tags; track tag) {
+                      <span class="submit-algo-page__sub-tag">#{{ tagLabel(tag) }}</span>
+                    }
+                  </div>
+
+                  @if (item.reviewNote) {
+                    <p class="submit-algo-page__review-note">
+                      {{ isFa ? 'یادداشت ادمین:' : 'Reviewer note:' }} {{ item.reviewNote }}
+                    </p>
+                  }
+                </div>
+
+                <div class="submit-algo-page__sub-actions">
+                  <button
+                    type="button"
+                    class="submit-algo-page__inline-btn"
+                    (click)="openInVisualizer(item)"
+                  >
+                    {{ isFa ? 'اجرا در مصورساز' : 'Visualize' }}
+                  </button>
+                  @if (item.status === 'pending') {
+                    <button
+                      type="button"
+                      class="submit-algo-page__inline-btn submit-algo-page__inline-btn--danger"
+                      [disabled]="deletingId === item.id"
+                      (click)="deleteSubmission(item)"
+                    >
+                      {{ isFa ? 'حذف' : 'Delete' }}
+                    </button>
+                  }
+                </div>
+              </article>
+            }
+          </div>
+        }
+      </section>
+    }
+  </main>
+</div>

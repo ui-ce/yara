@@ -34,13 +34,7 @@
         translate }}</p>
     </div>
 
-    <!-- Each category is its own bordered field with a short subtitle
-         under its title. Every card for that category is shown at
-         once — nothing hidden, since all eleven algorithms matter
-         equally — and each card's own mini visualization animates on
-         hover (see algo-picker-card), not the field as a whole. Order:
-         Sorting (5 algorithms) → Graph (4) → Searching (2, plus an
-         invite card since two real cards alone looked sparse). -->
+    <!-- Sorting -->
     <div class="landing__category-field landing__category-field--sorting">
       <div class="landing__category-field-head">
         <h3 class="landing__category-title text-title-large">{{ 'landing.picker.category.sorting' | translate }}</h3>
@@ -51,9 +45,30 @@
         @for (algo of sortingAlgorithms; track algo.route) {
         <algo-picker-card [algorithm]="algo" />
         }
+        <div class="landing__missing-algo-card">
+          <span class="landing__missing-algo-icon" aria-hidden="true">+</span>
+
+          <div class="landing__missing-algo-content">
+            <h4 class="landing__missing-algo-title text-title-large">
+              Missing a sorting algorithm?
+            </h4>
+
+            <p class="landing__missing-algo-desc text-body-medium">
+              Write it in NL Engine or Python and submit it to expand this topic.
+            </p>
+
+            <algo-button
+              variant="outline"
+              size="default"
+              text="Add a sorting algorithm"
+              (click)="addAlgorithmForCategory('sorting')"
+            />
+          </div>
+        </div>
       </div>
     </div>
 
+    <!-- Graph -->
     <div class="landing__category-field landing__category-field--graph">
       <div class="landing__category-field-head">
         <h3 class="landing__category-title text-title-large">{{ 'landing.picker.category.graph' | translate }}</h3>
@@ -64,9 +79,30 @@
         @for (algo of graphAlgorithms; track algo.route) {
         <algo-picker-card [algorithm]="algo" />
         }
+        <div class="landing__missing-algo-card">
+          <span class="landing__missing-algo-icon" aria-hidden="true">+</span>
+
+          <div class="landing__missing-algo-content">
+            <h4 class="landing__missing-algo-title text-title-large">
+              Missing a graph algorithm?
+            </h4>
+
+            <p class="landing__missing-algo-desc text-body-medium">
+              Write it in NL Engine or Python and submit it to expand this topic.
+            </p>
+
+            <algo-button
+              variant="outline"
+              size="default"
+              text="Add a graph algorithm"
+              (click)="addAlgorithmForCategory('graph')"
+            />
+          </div>
+        </div>
       </div>
     </div>
 
+    <!-- Searching -->
     <div class="landing__category-field landing__category-field--searching">
       <div class="landing__category-field-head">
         <h3 class="landing__category-title text-title-large">{{ 'landing.picker.category.searching' | translate }}</h3>
@@ -89,10 +125,294 @@
               {{ 'landing.picker.missing.description' | translate }}
             </p>
 
-            <algo-button variant="outline" size="default" [text]="'landing.picker.missing.cta' | translate" />
+            <algo-button
+              variant="outline"
+              size="default"
+              [text]="'landing.picker.missing.cta' | translate"
+              (click)="addAlgorithmForCategory('searching')"
+            />
           </div>
         </div>
       </div>
+    </div>
+
+    <!-- Custom Playground & Community Algorithms -->
+    <div class="landing__category-field landing__category-field--community">
+      <div class="landing__category-field-head">
+        <h3 class="landing__category-title text-title-large">Custom Playground &amp; Community Library</h3>
+        <p class="landing__category-subtitle text-body-medium">
+          Go beyond the built-in courses above — run live, editable code in NL Engine or Python across any topic.
+        </p>
+      </div>
+
+      <div class="landing__community-callout">
+        <span class="landing__community-callout-badge">How this works</span>
+        <p class="landing__community-callout-text text-body-medium">
+          Unlike the guided Learn / Practice / Test modules above, every card here is an interactive code visualization
+          built with YARA's custom engine. Below are <strong>starter examples</strong> (Dynamic Programming, Hash Maps,
+          Recursion &amp; Call Stack) alongside <strong>community-submitted algorithms</strong> approved by instructors.
+        </p>
+      </div>
+
+      @if (communityTags.length > 0) {
+        <div class="landing__tag-bar">
+          <button
+            type="button"
+            class="landing__tag-pill"
+            [class.landing__tag-pill--active]="selectedCommunityTag === null"
+            (click)="selectCommunityTag(null)"
+          >
+            All
+          </button>
+          @for (tag of communityTags; track tag) {
+            <button
+              type="button"
+              class="landing__tag-pill"
+              [class.landing__tag-pill--active]="selectedCommunityTag === tag"
+              (click)="selectCommunityTag(tag)"
+            >
+              #{{ tagLabel(tag) }}
+            </button>
+          }
+        </div>
+      }
+
+      <div class="landing__category-cards">
+        @for (algo of filteredCommunityAlgorithms; track algo.id) {
+          <div class="landing-custom-card">
+            <div class="landing-custom-card__top-row">
+              <span class="landing-custom-card__engine">
+                {{ algo.engineMode === 'nl' ? 'NL Engine' : 'Python' }}
+              </span>
+              @if (algo.isBuiltin) {
+                <span class="landing-custom-card__origin landing-custom-card__origin--starter">
+                  Starter Example
+                </span>
+              } @else {
+                <span class="landing-custom-card__origin">
+                  {{ algo.authorName }}
+                </span>
+              }
+            </div>
+
+            <div class="landing-custom-card__icon" aria-hidden="true">
+              @if (algo.visualizationKind === 'graph') {
+                <svg viewBox="0 0 200 100" fill="none">
+                  <line class="landing-custom-card__icon-line" x1="100" y1="15" x2="60" y2="45" />
+                  <line class="landing-custom-card__icon-line" x1="100" y1="15" x2="140" y2="45" />
+                  <line class="landing-custom-card__icon-line" x1="60" y1="45" x2="35" y2="80" />
+                  <line class="landing-custom-card__icon-line" x1="60" y1="45" x2="75" y2="80" />
+                  <line class="landing-custom-card__icon-line" x1="140" y1="45" x2="125" y2="80" />
+                  <line class="landing-custom-card__icon-line" x1="140" y1="45" x2="165" y2="80" />
+                  <circle class="landing-custom-card__icon-node" cx="100" cy="15" r="7" />
+                  <circle class="landing-custom-card__icon-node" cx="60" cy="45" r="7" />
+                  <circle class="landing-custom-card__icon-node" cx="140" cy="45" r="7" />
+                  <circle class="landing-custom-card__icon-node" cx="35" cy="80" r="7" />
+                  <circle class="landing-custom-card__icon-node" cx="75" cy="80" r="7" />
+                  <circle class="landing-custom-card__icon-node" cx="125" cy="80" r="7" />
+                  <circle class="landing-custom-card__icon-node" cx="165" cy="80" r="7" />
+                </svg>
+              } @else if (algo.visualizationKind === 'stack') {
+                <svg viewBox="0 0 200 100" fill="none">
+                  <path class="landing-custom-card__icon-line" d="M56 14 V88 H144 V14" stroke-width="2.5" />
+                  <rect class="landing-custom-card__icon-bit" x="64" y="66" width="72" height="16" rx="4" />
+                  <rect class="landing-custom-card__icon-bit" x="64" y="45" width="72" height="16" rx="4" />
+                  <rect class="landing-custom-card__icon-bit" x="64" y="24" width="72" height="16" rx="4" />
+                </svg>
+              } @else {
+                <svg viewBox="0 0 200 100" fill="none">
+                  <rect class="landing-custom-card__icon-bit" x="10" y="40" width="18" height="60" rx="4" />
+                  <rect class="landing-custom-card__icon-bit" x="38" y="55" width="18" height="45" rx="4" />
+                  <rect class="landing-custom-card__icon-bit" x="66" y="20" width="18" height="80" rx="4" />
+                  <rect class="landing-custom-card__icon-bit" x="94" y="48" width="18" height="52" rx="4" />
+                  <rect class="landing-custom-card__icon-bit" x="122" y="35" width="18" height="65" rx="4" />
+                  <rect class="landing-custom-card__icon-bit" x="150" y="60" width="18" height="40" rx="4" />
+                  <rect class="landing-custom-card__icon-bit" x="178" y="15" width="18" height="85" rx="4" />
+                </svg>
+              }
+            </div>
+
+            <span class="landing-custom-card__name text-title-large">{{ algo.titleEn }}</span>
+            <p class="landing-custom-card__desc text-body-medium">
+              {{ algo.descriptionEn || 'Interactive visualization in the custom playground.' }}
+            </p>
+
+            @if (algo.tags.length > 0) {
+              <div class="landing-custom-card__tags">
+                @for (tag of algo.tags.slice(0, 3); track tag) {
+                  <span class="landing-custom-card__tag">#{{ tagLabel(tag) }}</span>
+                }
+              </div>
+            }
+
+            <div class="landing-custom-card__cta">
+              <algo-button
+                variant="outline"
+                [fullWidth]="true"
+                [hasRightIcon]="true"
+                text="Visualize"
+                (click)="openCustomAlgorithm(algo)"
+              >
+                <span right-icon class="algo-picker-card__cta-arrow">→</span>
+              </algo-button>
+            </div>
+          </div>
+        }
+
+        <div class="landing__missing-algo-card">
+          <span class="landing__missing-algo-icon" aria-hidden="true">+</span>
+
+          <div class="landing__missing-algo-content">
+            <h4 class="landing__missing-algo-title text-title-large">
+              Have your own topic?
+            </h4>
+
+            <p class="landing__missing-algo-desc text-body-medium">
+              Write any algorithm (Greedy, Trees, DP, ...) in NL Engine or Python and submit it for review.
+            </p>
+
+            <algo-button
+              variant="outline"
+              size="default"
+              text="Submit an algorithm"
+              (click)="addAlgorithmForCategory(selectedCommunityTag)"
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- My Algorithms (Account-specific submissions & personal library — untouched) -->
+    <div class="landing__category-field landing__category-field--mine">
+      <div class="landing__category-field-head landing__category-field-head--actionable">
+        <div class="landing__category-field-copy">
+          <h3 class="landing__category-title text-title-large">My Algorithms</h3>
+          <p class="landing__category-subtitle text-body-medium">
+            Your own algorithms and review statuses — synced automatically with your account.
+          </p>
+        </div>
+        <button
+          type="button"
+          class="landing__category-add-btn"
+          title="Create a new algorithm"
+          (click)="addAlgorithmForCategory(null)"
+        >
+          <span class="landing__category-add-plus" aria-hidden="true">+</span>
+          <span>New Algorithm</span>
+        </button>
+      </div>
+
+      @if (!authService.currentUser()) {
+        <div class="landing__mine-guest">
+          <div class="landing__mine-guest-copy">
+            <h4 class="text-title-large">Save &amp; track your custom algorithms</h4>
+            <p class="text-body-medium">
+              Sign in to write algorithms in any topic, submit them for admin approval, and find them right here whenever you return.
+            </p>
+          </div>
+          <div class="landing__mine-guest-actions">
+            <algo-button variant="primary" size="default" text="Sign In" (click)="goToLogin()" />
+            <algo-button variant="outline" size="default" text="Open Playground" (click)="openPlayground()" />
+          </div>
+        </div>
+      } @else {
+        <div class="landing__category-cards">
+          @if (isLoadingMine()) {
+            <p class="landing__mine-empty text-body-medium">Loading your algorithms...</p>
+          } @else {
+            @for (algo of myAlgorithms(); track algo.id) {
+              <div class="landing-custom-card">
+                <div class="landing-custom-card__top-row">
+                  <span class="landing-custom-card__status" [attr.data-status]="algo.status">
+                    {{ statusLabel(algo.status) }}
+                  </span>
+                  <span class="landing-custom-card__engine">
+                    {{ algo.engineMode === 'nl' ? 'NL Engine' : 'Python' }}
+                  </span>
+                </div>
+
+                <div class="landing-custom-card__icon" aria-hidden="true">
+                  @if (algo.visualizationKind === 'graph') {
+                    <svg viewBox="0 0 200 100" fill="none">
+                      <line class="landing-custom-card__icon-line" x1="100" y1="15" x2="60" y2="45" />
+                      <line class="landing-custom-card__icon-line" x1="100" y1="15" x2="140" y2="45" />
+                      <line class="landing-custom-card__icon-line" x1="60" y1="45" x2="35" y2="80" />
+                      <line class="landing-custom-card__icon-line" x1="60" y1="45" x2="75" y2="80" />
+                      <line class="landing-custom-card__icon-line" x1="140" y1="45" x2="125" y2="80" />
+                      <line class="landing-custom-card__icon-line" x1="140" y1="45" x2="165" y2="80" />
+                      <circle class="landing-custom-card__icon-node" cx="100" cy="15" r="7" />
+                      <circle class="landing-custom-card__icon-node" cx="60" cy="45" r="7" />
+                      <circle class="landing-custom-card__icon-node" cx="140" cy="45" r="7" />
+                      <circle class="landing-custom-card__icon-node" cx="35" cy="80" r="7" />
+                      <circle class="landing-custom-card__icon-node" cx="75" cy="80" r="7" />
+                      <circle class="landing-custom-card__icon-node" cx="125" cy="80" r="7" />
+                      <circle class="landing-custom-card__icon-node" cx="165" cy="80" r="7" />
+                    </svg>
+                  } @else if (algo.visualizationKind === 'stack') {
+                    <svg viewBox="0 0 200 100" fill="none">
+                      <path class="landing-custom-card__icon-line" d="M56 14 V88 H144 V14" stroke-width="2.5" />
+                      <rect class="landing-custom-card__icon-bit" x="64" y="66" width="72" height="16" rx="4" />
+                      <rect class="landing-custom-card__icon-bit" x="64" y="45" width="72" height="16" rx="4" />
+                      <rect class="landing-custom-card__icon-bit" x="64" y="24" width="72" height="16" rx="4" />
+                    </svg>
+                  } @else {
+                    <svg viewBox="0 0 200 100" fill="none">
+                      <rect class="landing-custom-card__icon-bit" x="10" y="40" width="18" height="60" rx="4" />
+                      <rect class="landing-custom-card__icon-bit" x="38" y="55" width="18" height="45" rx="4" />
+                      <rect class="landing-custom-card__icon-bit" x="66" y="20" width="18" height="80" rx="4" />
+                      <rect class="landing-custom-card__icon-bit" x="94" y="48" width="18" height="52" rx="4" />
+                      <rect class="landing-custom-card__icon-bit" x="122" y="35" width="18" height="65" rx="4" />
+                      <rect class="landing-custom-card__icon-bit" x="150" y="60" width="18" height="40" rx="4" />
+                      <rect class="landing-custom-card__icon-bit" x="178" y="15" width="18" height="85" rx="4" />
+                    </svg>
+                  }
+                </div>
+
+                <span class="landing-custom-card__name text-title-large">{{ algo.titleEn }}</span>
+                <p class="landing-custom-card__desc text-body-medium">
+                  {{ algo.descriptionEn || 'Your submitted custom algorithm.' }}
+                </p>
+
+                @if (algo.reviewNote) {
+                  <p class="landing-custom-card__note">Note: {{ algo.reviewNote }}</p>
+                }
+
+                @if (algo.tags.length > 0) {
+                  <div class="landing-custom-card__tags">
+                    @for (tag of algo.tags.slice(0, 3); track tag) {
+                      <span class="landing-custom-card__tag">#{{ tagLabel(tag) }}</span>
+                    }
+                  </div>
+                }
+
+                <div class="landing-custom-card__cta">
+                  <algo-button
+                    variant="outline"
+                    [fullWidth]="true"
+                    [hasRightIcon]="true"
+                    text="Open"
+                    (click)="openCustomAlgorithm(algo)"
+                  >
+                    <span right-icon class="algo-picker-card__cta-arrow">→</span>
+                  </algo-button>
+                </div>
+              </div>
+            }
+
+            <button
+              type="button"
+              class="landing-custom-card landing-custom-card--add"
+              (click)="addAlgorithmForCategory(null)"
+            >
+              <span class="landing-custom-card__add-circle" aria-hidden="true">+</span>
+              <span class="landing-custom-card__name text-title-large">Create New</span>
+              <p class="landing-custom-card__desc text-body-medium">
+                Write a new algorithm in any topic and submit it for approval.
+              </p>
+            </button>
+          }
+        </div>
+      }
     </div>
   </section>
 
@@ -136,7 +456,7 @@
     </div>
   </section>
 
-  <!-- 3.5 PRODUCT TOUR (real-screenshot mockups) -->
+  <!-- 3.5 PRODUCT TOUR -->
   <section class="landing__tour" id="landing-tour">
     <div class="landing__section-head">
       <h2 class="landing__section-title text-headline-large-emphasized">{{ 'landing.tour.title' | translate }}</h2>
@@ -201,12 +521,10 @@
           <span></span><span></span><span></span>
         </div>
       </div>
-
-
     </div>
   </section>
 
-  <!-- 4. COMPARISON ("battle") -->
+  <!-- 4. COMPARISON -->
   <section class="landing__battle" id="landing-battle">
     <div class="landing__section-head">
       <h2 class="landing__section-title text-headline-large-emphasized">{{ 'landing.battle.title' | translate }}</h2>
@@ -239,10 +557,7 @@
     </div>
   </section>
 
-  <!-- 5. SIGN-UP CTA — a centered banner, using the same panel
-       treatment as the Quiz Spotlight section above (bordered, corner
-       glow, background matching the page exactly) instead of a
-       two-column left-aligned layout. -->
+  <!-- 5. SIGN-UP CTA -->
   <section class="landing__signup">
     <div class="landing__signup-panel">
       <div class="landing__signup-graphic" aria-hidden="true">

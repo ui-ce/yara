@@ -9,11 +9,13 @@ import { RegisterPage } from './features/auth/register/register';
 import { ComparePage } from './features/compare/comapre';
 import { LearnPage } from './features/learn/learn';
 import { CustomAlgorithmPage } from './features/custom-algorithm/custom-algorithm.page';
+import { SubmitAlgorithmPage } from './features/submit-algorithm/submit-algorithm.page';
 import { AdminShell } from './features/admin/admin-shell';
 import { AdminQuestionsPage } from './features/admin/admin-questions';
 import { AdminContentPage } from './features/admin/admin-content';
 import { AdminTablesPage } from './features/admin/admin-tables';
 import { AdminSqlPage } from './features/admin/admin-sql';
+import { AdminAlgorithmsPage } from './features/admin/admin-algorithms';
 import { adminGuard } from './features/admin/admin.guard';
 import { GraphExplorerPage } from './features/graph-explorer/graph-explorer';
 
@@ -48,11 +50,16 @@ export const routes: Routes = [
       { path: 'content', component: AdminContentPage },
       { path: 'tables', component: AdminTablesPage },
       { path: 'sql', component: AdminSqlPage },
+      { path: 'algorithms', component: AdminAlgorithmsPage },
     ],
   },
   {
     path: 'custom-algorithm',
     component: CustomAlgorithmPage,
+  },
+  {
+    path: 'submit-algorithm',
+    component: SubmitAlgorithmPage,
   },
   {
     path: 'algorithms/:id/learn',
