@@ -702,6 +702,7 @@ export class CustomAlgorithmPage implements AfterViewInit, OnDestroy {
       this.drafts[this.engineMode] = this.code;
       this.engineMode = record.engineMode;
     }
+    this.selectedTag = null;
     this.selectedCatalogId = record.id;
     this.code = record.sourceCode;
     this.drafts[this.engineMode] = this.code;
