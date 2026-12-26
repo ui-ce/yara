@@ -91,6 +91,22 @@ export class AlgorithmCatalogService {
   public readonly databaseAvailable = signal(true);
 
   private lastApprovedFetchAt = 0;
+  private pendingApprovedLoad: Promise<AlgorithmRecord[]> | null = null;
+
+  private findLocalAlgorithm(id: string): AlgorithmRecord | null {
+    const normalizedSlug = id.startsWith("builtin:") ? id.slice("builtin:".length) : id;
+    const match = (item: AlgorithmRecord) =>
+      item.id === id ||
+      item.slug === id ||
+      item.slug === normalizedSlug ||
+      (item.slug ? "builtin:" + item.slug === id : false);
+
+    return (
+      this.approvedAlgorithms().find(match) ??
+      BUILTIN_ALGORITHMS.find(match) ??
+      null
+    );
+  }
 
   public async loadApproved(forceRefresh = false): Promise<AlgorithmRecord[]> {
     const now = Date.now();
@@ -98,42 +114,58 @@ export class AlgorithmCatalogService {
       return this.approvedAlgorithms();
     }
 
-    this.isLoadingApproved.set(true);
-    try {
-      const { data, error } = await supabase
-        .from(TABLE_NAME)
-        .select('*')
-        .eq('status', 'approved')
-        .order('is_builtin', { ascending: false })
-        .order('created_at', { ascending: false });
+    if (!forceRefresh && this.pendingApprovedLoad) {
+      return this.pendingApprovedLoad;
+    }
 
-      if (error) {
+    this.isLoadingApproved.set(true);
+    const task = (async (): Promise<AlgorithmRecord[]> => {
+      try {
+        const queryPromise = supabase
+          .from(TABLE_NAME)
+          .select("*")
+          .eq("status", "approved")
+          .order("is_builtin", { ascending: false })
+          .order("created_at", { ascending: false });
+
+        const timeoutPromise = new Promise<never>((_, reject) =>
+          setTimeout(() => reject(new Error("Supabase catalog request timed out")), 4000),
+        );
+
+        const { data, error } = await Promise.race([queryPromise, timeoutPromise]);
+
+        if (error) {
+          this.databaseAvailable.set(false);
+          this.approvedAlgorithms.set([...BUILTIN_ALGORITHMS]);
+          this.lastApprovedFetchAt = Date.now() - CACHE_TTL_MS + 15_000;
+          return this.approvedAlgorithms();
+        }
+
+        this.databaseAvailable.set(true);
+        const dbRecords = ((data ?? []) as DbAlgorithmRow[]).map(mapRow);
+        const dbSlugs = new Set(dbRecords.map((r) => r.slug).filter((s): s is string => Boolean(s)));
+
+        const fallbackBuiltins = BUILTIN_ALGORITHMS.filter(
+          (item) => !item.slug || !dbSlugs.has(item.slug),
+        );
+
+        const merged = [...dbRecords, ...fallbackBuiltins];
+        this.approvedAlgorithms.set(merged);
+        this.lastApprovedFetchAt = Date.now();
+        return merged;
+      } catch {
         this.databaseAvailable.set(false);
         this.approvedAlgorithms.set([...BUILTIN_ALGORITHMS]);
+        this.lastApprovedFetchAt = Date.now() - CACHE_TTL_MS + 15_000;
         return this.approvedAlgorithms();
+      } finally {
+        this.isLoadingApproved.set(false);
+        this.pendingApprovedLoad = null;
       }
+    })();
 
-      this.databaseAvailable.set(true);
-      const dbRecords = ((data ?? []) as DbAlgorithmRow[]).map(mapRow);
-      const dbSlugs = new Set(dbRecords.map((r) => r.slug).filter((s): s is string => Boolean(s)));
-
-      // Built-ins not yet seeded in DB stay available seamlessly; once seeded,
-      // the DB row is the single source of truth so admin edits take effect immediately.
-      const fallbackBuiltins = BUILTIN_ALGORITHMS.filter(
-        (item) => !item.slug || !dbSlugs.has(item.slug),
-      );
-
-      const merged = [...dbRecords, ...fallbackBuiltins];
-      this.approvedAlgorithms.set(merged);
-      this.lastApprovedFetchAt = Date.now();
-      return merged;
-    } catch {
-      this.databaseAvailable.set(false);
-      this.approvedAlgorithms.set([...BUILTIN_ALGORITHMS]);
-      return this.approvedAlgorithms();
-    } finally {
-      this.isLoadingApproved.set(false);
-    }
+    this.pendingApprovedLoad = task;
+    return task;
   }
 
   public filterApproved(filter: AlgorithmFilter): AlgorithmRecord[] {
@@ -442,23 +474,34 @@ export class AlgorithmCatalogService {
   }
 
   public async getAlgorithmById(id: string): Promise<AlgorithmRecord | null> {
-    await this.loadApproved();
-    const fromApproved = this.approvedAlgorithms().find((item) => item.id === id || item.slug === id);
-    if (fromApproved) {
-      return fromApproved;
+    const immediate = this.findLocalAlgorithm(id);
+    if (immediate) {
+      return immediate;
     }
+
     if (id.startsWith("builtin:")) {
       return null;
     }
-    const { data, error } = await supabase
-      .from(TABLE_NAME)
-      .select("*")
-      .eq("id", id)
-      .maybeSingle();
-    if (error || !data) {
+
+    await this.loadApproved();
+    const fromApproved = this.findLocalAlgorithm(id);
+    if (fromApproved) {
+      return fromApproved;
+    }
+
+    try {
+      const { data, error } = await supabase
+        .from(TABLE_NAME)
+        .select("*")
+        .eq("id", id)
+        .maybeSingle();
+      if (error || !data) {
+        return null;
+      }
+      return mapRow(data as DbAlgorithmRow);
+    } catch {
       return null;
     }
-    return mapRow(data as DbAlgorithmRow);
   }
 
   public invalidateCache(): void {
