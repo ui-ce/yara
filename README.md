@@ -1,9 +1,7 @@
-# YARA Algorithm Visualization Tool
-# ابزار مصورسازی الگوریتم یارا
+# YARA : Your Assistant for Reasoning and Analysis
+# یارا : دستیار استدلال و تحلیل در علوم رایانه
 
-یارا : ابزاری برای یادگیری و آموزش علوم رایانه.
-
-آدرس سامانه : [algovisualizer.pages.dev](http://algovisualizer.pages.dev) 
+آدرس سامانه : [algovisualizer.pages.dev](http://algovisualizer.pages.dev)
  
  [تیم طراحی و توسعه](./contributors.md)
  
