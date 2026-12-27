@@ -4,6 +4,8 @@
 
 [Design and Development Team](./contributors.md)
 
+[Introduction in Persian](./README-fa.md)
+
 ## 🎯 Project Goals
 
 This project aims to redesign and develop an interactive system for teaching, practicing, assessing, and visualizing algorithms. The core architecture, consisting of three independent layers—**Recorder, Framer, and Renderer**—has been preserved, while new educational and interactive features have been developed in the web application.
@@ -276,11 +278,4 @@ examples/latex-examples/src
 
 ## 📑 Documentation
 
-All documentation is in the [`docs/`](./docs) folder:
-
-- **Contracts**:
-    - [Recording Contract](./docs/contracts/recording.contract.md)
-    - [Animation Contract](./docs/contracts/animation.contract.md)
-  
-
-- **Project Overview**: Full documentation of the framework.
+All documentation is in the [`docs/`](./docs) folder.

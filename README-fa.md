@@ -3,7 +3,8 @@
 آدرس سامانه : [algovisualizer.pages.dev](http://algovisualizer.pages.dev)
  
  [تیم طراحی و توسعه](./contributors-fa.md)
- 
+
+ [معرفی پروژه به انگلیسی](./README.md) 
 
 ## 🎯 هدف پروژه
 
