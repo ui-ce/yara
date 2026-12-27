@@ -1,18 +1,7 @@
-# تیم طراحی و توسعه
+# Design and Development Team
 
-زهرا ابراهیمی
-Zahra Ebrahimi
-
-یاسمین اکبری
-Yasamin Akbari
-
-مهدی رفیعی
-Mahdi Rafiei
-
-پویا سادات‌الحسینی
-Pouya SadatAlhosseini
-
-مهروسادات نوحی
-MahrouSadat Nouhi
-
-
+- Zahra Ebrahimi
+- Yasamin Akbari
+- Mahdi Rafiei
+- Pouya SadatAlhosseini
+- MahrouSadat Nouhi
