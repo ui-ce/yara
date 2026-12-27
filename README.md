@@ -1,101 +1,99 @@
-# Yara : Assistant for Reasoning and Analysis
-# یارا : دستیار استدلال و تحلیل
+# Yara: Assistant for Reasoning and Analysis
 
-آدرس سامانه : [algovisualizer.pages.dev](http://algovisualizer.pages.dev)
- 
- [تیم طراحی و توسعه](./contributors.md)
- 
+**Project Website:** [algovisualizer.pages.dev](http://algovisualizer.pages.dev)
 
-## 🎯 هدف پروژه (Project Goals)
+[Design and Development Team](./contributors.md)
 
-این پروژه با هدف بازطراحی و توسعه‌ی یک سامانه‌ی تعاملی برای آموزش، تمرین، ارزیابی و مصورسازی الگوریتم‌ها انجام شده است. معماری اصلی سامانه شامل سه لایه‌ی مستقل **Recorder، Framer و Renderer** حفظ شده و قابلیت‌های آموزشی و تعاملی جدیدی در برنامه‌ی وب توسعه یافته‌اند.
+## 🎯 Project Goals
 
-مهم‌ترین قابلیت‌های توسعه‌یافته عبارت‌اند از:
+This project aims to redesign and develop an interactive system for teaching, practicing, assessing, and visualizing algorithms. The core architecture, consisting of three independent layers—**Recorder, Framer, and Renderer**—has been preserved, while new educational and interactive features have been developed in the web application.
 
-* ورود دستی داده، تولید داده‌ی تصادفی و تولید داده بر اساس الگوهای مشخص
-* کنترل اجرای الگوریتم و حرکت میان مراحل مختلف اجرا
-* **هم‌گامی اجرای بصری با شبه‌کد**؛ شامل مشخص‌شدن خط جاری و نمایش توضیح مرحله
-* بخش‌های **Learn، Practice و Test** برای هر الگوریتم
-* مقایسه‌ی مستقیم دو الگوریتم روی یک داده‌ی ورودی مشترک
-* سیستم آزمون در سه سطح ساده، متوسط و دشوار
-* پشتیبانی از زبان‌های فارسی و انگلیسی و چیدمان RTL/LTR
-* پشتیبانی از پوسته‌ی روشن و تاریک
-* دریافت خروجی LaTeX متناظر با اجرای جاری الگوریتم
-* مدیریت پویا‌ی محتوای آموزشی و داده‌های آزمون با استفاده از پایگاه‌داده
-* امکان مصورسازی الگوریتم‌های سفارشی برای دسته‌های الگوریتمی پشتیبانی‌شده
+The main features include:
 
-الگوریتم‌های از پیش تعریف‌شده‌ی سامانه شامل **Bubble Sort، Selection Sort، Insertion Sort، Merge Sort، Quick Sort، Linear Search، Binary Search، DFS، BFS، Dijkstra و A*** هستند.
+- Manual data input, random data generation, and pattern-based data generation.
+- Algorithm execution control and navigation between different execution steps.
+- **Synchronization of visual execution with pseudocode**, including highlighting the current line and displaying step descriptions.
+- **Learn, Practice, and Test** sections for each algorithm.
+- Direct comparison of two algorithms using the same input data.
+- A testing system with three difficulty levels: Easy, Medium, and Hard.
+- Support for Persian and English languages, including RTL/LTR layouts.
+- Light and dark themes.
+- Generation of LaTeX output corresponding to the current algorithm execution.
+- Dynamic management of educational content and test data using a database.
+- Support for visualizing custom algorithms in supported algorithm categories.
 
-در کنار این الگوریتم‌ها، بخش **Custom Algorithms** امکان اجرای کد پایتون کاربر و مصورسازی تغییرات حاصل از اجرای آن را فراهم می‌کند. در نسخه‌ی حاضر، این قابلیت برای برخی دسته‌های الگوریتمی از جمله مرتب‌سازی، پشته و صف پشتیبانی می‌شود.
+The system includes the following predefined algorithms: **Bubble Sort, Selection Sort, Insertion Sort, Merge Sort, Quick Sort, Linear Search, Binary Search, DFS, BFS, Dijkstra, and A\***.
+
+In addition to these algorithms, the **Custom Algorithms** section allows users to execute their own Python code and visualize the resulting changes. In the current version, this feature supports selected algorithm categories, including sorting, stacks, and queues.
 
 ---
 
-## 🏗️ معماری کلی
+## 🏗️ Overall Architecture
 
-پروژه به‌صورت یک **Monorepo** سازمان‌دهی شده و هسته‌ی مصورسازی آن از سه ماژول مستقل تشکیل می‌شود که خروجی آن‌ها توسط برنامه‌های نمونه مصرف می‌شود:
+The project is organized as a **Monorepo**. Its visualization core consists of three independent modules, whose outputs are consumed by example applications:
 
 ```text
-Final Project/                      ← ریشه‌ی workspace
+Final Project/                      ← Workspace root
 ├─ modules/
 │  ├─ recorder/                     ← typescript-recorder
-│  │                                  ثبت رخدادهای الگوریتم
+│  │                                  Records algorithm events
 │  │
 │  ├─ framer/                       ← typescript-framer
-│  │                                  تبدیل رخدادها به قاب‌های اجرا
+│  │                                  Converts events into execution frames
 │  │
 │  └─ renderer/                     ← typescript-angular-renderer
-│                                     خروجی وب و LaTeX
+│                                     Web and LaTeX output
 │
 └─ examples/
-   ├─ web-examples/                 ← ★ برنامه‌ی اصلی و فعال پروژه
-   │                                  برنامه‌ی وب Angular
+   ├─ web-examples/                 ← ★ Main and actively developed application
+   │                                  Angular web application
    │
-   └─ latex-examples/               ← نمونه‌های مستقل خروجی LaTeX/PDF
+   └─ latex-examples/               ← Standalone LaTeX/PDF output examples
 ```
 
-سه لایه‌ی اصلی هسته‌ی مصورسازی عبارت‌اند از:
+The three main layers of the visualization core are:
 
-| لایه         | مسئولیت                                                   |
-| ------------ | --------------------------------------------------------- |
-| **Recorder** | ثبت رخدادهای اجرای الگوریتم، مانند مقایسه و جابه‌جایی     |
-| **Framer**   | تبدیل رخدادهای ثبت‌شده به دنباله‌ای از قاب‌های کامل وضعیت |
-| **Renderer** | تبدیل قاب‌ها به خروجی نهایی، شامل نمایش وب یا خروجی LaTeX |
+| Layer | Responsibility |
+|---|---|
+| **Recorder** | Records algorithm execution events, such as comparisons and swaps. |
+| **Framer** | Converts recorded events into a sequence of complete execution-state frames. |
+| **Renderer** | Converts frames into final output, including web visualization and LaTeX output. |
 
-این معماری امکان جداسازی منطق ثبت و پردازش مراحل اجرا از نحوه‌ی نمایش آن‌ها را فراهم می‌کند.
-
----
-
-## 🗄️ پایگاه‌داده و Backend
-
-سامانه از **Supabase** برای بخش‌های مرتبط با داده و حساب کاربری استفاده می‌کند.
-
-موارد زیر در پایگاه‌داده نگهداری می‌شوند:
-
-* اطلاعات حساب‌های کاربری و احراز هویت
-* محتوای آموزشی الگوریتم‌ها
-* داده‌های مورد استفاده در آزمون‌ها
-* نتایج آزمون کاربران
-
-محتوای آموزشی الگوریتم‌ها شامل اطلاعاتی مانند معرفی، نحوه‌ی عملکرد، پیچیدگی زمانی و فضایی، مزایا و معایب، کاربردها و اطلاعات پیاده‌سازی است و برای زبان‌های فارسی و انگلیسی نگهداری می‌شود.
-
-کاربران مهمان نیز می‌توانند از بخش‌های عمومی سامانه مانند یادگیری، تمرین، مقایسه و آزمون استفاده کنند. اطلاعات وابسته به حساب کاربری، مانند سابقه‌ی نتایج آزمون، برای کاربران واردشده ذخیره می‌شود.
-
-پیشرفت سطح آزمون کاربران مهمان در حافظه‌ی محلی مرورگر نگهداری می‌شود.
+This architecture separates the logic responsible for recording and processing execution steps from the way those steps are presented.
 
 ---
 
-## 🚀 نصب و راه‌اندازی سریع (Quick Start)
+## 🗄️ Database and Backend
 
-برنامه‌ی اصلی پروژه در پوشه‌ی `examples/web-examples` قرار دارد.
+The system uses **Supabase** for data management and user account functionality.
 
-### پیش‌نیازها
+The following information is stored in the database:
 
-* Node.js
-* npm
+- User account information and authentication data.
+- Educational content for algorithms.
+- Data used in tests.
+- User test results.
 
-### ۱. کامپایل ماژول‌های هسته
+Algorithm educational content includes information such as introductions, operating principles, time and space complexity, advantages and disadvantages, applications, and implementation details. This content is maintained in both Persian and English.
 
-ابتدا هر سه ماژول هسته را build کنید. ترتیب اجرای آن‌ها به دلیل وابستگی میان ماژول‌ها به‌صورت زیر است:
+Guest users can also access the system's public features, including Learn, Practice, Compare, and Test. Account-related information, such as test result history, is stored for authenticated users.
+
+The test-level progress of guest users is stored in the browser's local storage.
+
+---
+
+## 🚀 Quick Start
+
+The main application is located in the `examples/web-examples` directory.
+
+### Prerequisites
+
+- Node.js
+- npm
+
+### 1. Build the Core Modules
+
+First, build all three core modules. Due to their dependencies, they must be built in the following order:
 
 ```bash
 cd modules/recorder
@@ -111,11 +109,11 @@ npm install
 npm run build
 ```
 
-در صورت ایجاد تغییر در یکی از ماژول‌های هسته، برای مشاهده‌ی تغییرات در برنامه‌ی وب، باید همان ماژول دوباره build شود.
+Whenever changes are made to one of the core modules, that module must be rebuilt for the changes to take effect in the web application.
 
-### ۲. اجرای برنامه‌ی وب
+### 2. Run the Web Application
 
-به پوشه‌ی برنامه‌ی اصلی بروید:
+Navigate to the main application directory:
 
 ```bash
 cd examples/web-examples
@@ -123,86 +121,86 @@ npm install
 ng serve
 ```
 
-سپس برنامه را در مرورگر باز کنید:
+Then open the application in your browser:
 
 ```text
 http://localhost:4200
 ```
 
-این بخش، **برنامه‌ی اصلی و رابط کاربری نهایی پروژه** است و قابلیت‌های Learn، Practice، Test، Compare و Custom Algorithms در آن قرار دارند.
+This is the **main application and the project's final user interface**, containing the Learn, Practice, Test, Compare, and Custom Algorithms features.
 
 ---
 
-## 🧩 مصورسازی الگوریتم‌های سفارشی (Custom Algorithms)
+## 🧩 Custom Algorithm Visualization
 
-سامانه علاوه بر الگوریتم‌های از پیش تعریف‌شده، امکان اجرای کد پایتون کاربر و مصورسازی تغییرات حاصل از اجرای آن را نیز فراهم می‌کند.
+In addition to predefined algorithms, the system allows users to execute their own Python code and visualize the resulting changes.
 
-در این بخش، رخدادهای حاصل از اجرای کد برای ایجاد مراحل مصورسازی مورد استفاده قرار می‌گیرند. در نتیجه، تغییرات واقعی ساختار داده در طول اجرا قابل مشاهده هستند؛ برای نمونه، در الگوریتم‌های مرتب‌سازی جابه‌جایی عناصر و در عملیات مربوط به پشته و صف، اضافه‌شدن یا حذف‌شدن داده‌ها در مصورسازی نمایش داده می‌شود.
+In this section, events generated during code execution are used to create visualization steps. This makes it possible to observe actual data structure changes throughout execution. For example, element swaps in sorting algorithms and data insertion or removal in stack and queue operations are displayed visually.
 
-این قابلیت در نسخه‌ی حاضر برای برخی دسته‌های الگوریتمی پشتیبانی می‌شود و ساختار آن قابلیت توسعه برای دسته‌های بیشتر را دارد.
-
----
-
-## 📄 خروجی LaTeX
-
-خروجی LaTeX در **برنامه‌ی اصلی وب** از طریق صفحه‌ی Practice در دسترس است. سامانه بر اساس الگوریتم، داده‌ی ورودی و وضعیت اجرای جاری، کد LaTeX متناظر با همان اجرا را تولید می‌کند.
-
-این خروجی می‌تواند برای مستندسازی اجرای الگوریتم یا تهیه‌ی محتوای آموزشی مورد استفاده قرار گیرد.
-
-برنامه‌ی وب در نسخه‌ی حاضر **کد LaTeX را تولید می‌کند و تبدیل خودکار آن به PDF را انجام نمی‌دهد**.
-
-برای تولید مستقیم فایل PDF، پوشه‌ی `examples/latex-examples` شامل نمونه‌های مستقل اجرای الگوریتم است که می‌توانند فایل‌های `.tex` و `.pdf` تولید کنند.
+This feature currently supports selected algorithm categories, and its architecture can be extended to accommodate additional categories.
 
 ---
 
-## 📁 نمونه‌های LaTeX و PDF
+## 📄 LaTeX Output
 
-پوشه‌ی `examples/latex-examples` شامل چند فایل TypeScript نمونه است که با استفاده از:
+LaTeX output is available in the **main web application** through the Practice page. Based on the algorithm, input data, and current execution state, the system generates LaTeX code corresponding to that specific execution.
 
-* TypeScript Recorder
-* TypeScript Framer
-* TypeScript LaTeX Renderer
+This output can be used to document algorithm execution or prepare educational materials.
 
-یک الگوریتم را اجرا کرده و خروجی LaTeX تولید می‌کنند.
+In the current version, the web application **generates LaTeX code but does not automatically convert it into PDF files**.
 
-در این بخش، پس از اجرای نمونه و در صورت نصب بودن LaTeX، فایل `.tex` با استفاده از `pdflatex` به فایل `.pdf` تبدیل می‌شود.
+For direct PDF generation, the `examples/latex-examples` directory contains standalone algorithm execution examples that can generate `.tex` and `.pdf` files.
 
-### پیش‌نیازها
+---
 
-* Node.js و npm
-* نصب بودن LaTeX
-* در دسترس بودن دستور `pdflatex` به‌صورت سراسری
+## 📁 LaTeX and PDF Examples
 
-### نصب
+The `examples/latex-examples` directory contains several standalone TypeScript example files that use the following modules:
+
+- TypeScript Recorder
+- TypeScript Framer
+- TypeScript LaTeX Renderer
+
+These examples execute an algorithm and generate LaTeX output.
+
+After running an example, if LaTeX is installed, the generated `.tex` file is converted into a `.pdf` file using `pdflatex`.
+
+### Prerequisites
+
+- Node.js and npm
+- A LaTeX distribution installed on the system
+- The `pdflatex` command available globally in the command-line environment
+
+### Installation
 
 ```bash
 cd examples/latex-examples
 npm install
 ```
 
-### اجرای نمونه
+### Running an Example
 
-ابتدا وارد پوشه‌ی `src` شوید:
+First, navigate to the `src` directory:
 
 ```bash
 cd src
 ```
 
-سپس فایل موردنظر را با `ts-node` اجرا کنید:
+Then execute the desired file using `ts-node`:
 
 ```bash
 npx ts-node name-of-file.ts
 ```
 
-برای مثال:
+For example:
 
 ```bash
 npx ts-node a-star.ts
 ```
 
-### خروجی
+### Output
 
-فایل‌های خروجی در پوشه‌ی `src/output` قرار می‌گیرند. برای هر نمونه، یک پوشه‌ی جداگانه ایجاد می‌شود:
+Generated files are placed in the `src/output` directory. A separate directory is created for each example:
 
 ```text
 src/output/a-star/
@@ -211,64 +209,64 @@ src/output/a-star/
 └─ a-star.pdf
 ```
 
-بنابراین این پوشه با برنامه‌ی `web-examples` تفاوت دارد: `web-examples` برنامه‌ی اصلی و تعاملی پروژه است، در حالی که `latex-examples` نمونه‌های مستقل برای اجرای مستقیم و تولید خروجی LaTeX/PDF را در اختیار قرار می‌دهد.
+Therefore, this directory serves a different purpose from `web-examples`: `web-examples` is the project's main interactive application, whereas `latex-examples` provides standalone examples for direct execution and LaTeX/PDF generation.
 
 ---
 
-## 📁 مستندات مرتبط
+## 📁 Related Documentation
 
-دو README اختصاصی برای بخش‌های اصلی پروژه وجود دارد:
+There are two dedicated README files for the main project components:
 
-* `examples/web-examples/README.md` — راه‌اندازی و جزئیات برنامه‌ی اصلی Angular
-* `examples/latex-examples/README.md` — اجرای نمونه‌های مستقل LaTeX و PDF
+- `examples/web-examples/README.md` — Setup instructions and details of the main Angular application.
+- `examples/latex-examples/README.md` — Instructions for running standalone LaTeX and PDF examples.
 
-این README نمای کلی پروژه، معماری و روش راه‌اندازی را ارائه می‌کند و جزئیات اختصاصی هر بخش در README مربوط به همان بخش قرار دارد.
-
----
-
-## 🧰 پشته‌ی فناوری (Tech Stack)
-
-| بخش                          | فناوری                                    |
-| ---------------------------- | ----------------------------------------- |
-| فرانت‌اند                    | Angular 20، TypeScript، SCSS              |
-| هسته‌ی مصورسازی              | TypeScript — Recorder / Framer / Renderer |
-| ساختار پروژه                 | Monorepo                                  |
-| Backend                      | Supabase                                  |
-| پایگاه‌داده                  | PostgreSQL از طریق Supabase               |
-| احراز هویت                   | Supabase Auth                             |
-| خروجی مستند                  | LaTeX                                     |
-| تبدیل PDF در نمونه‌های مستقل | `pdflatex`                                |
-| آیکون‌ها                     | Solar Icons (`@solar-icons/angular`)      |
-| طراحی                        | Figma                                     |
-| فونت                         | Vazirmatn                                 |
+This README provides an overview of the project, its architecture, and setup instructions. Component-specific details are documented in the corresponding README files.
 
 ---
 
-## 🩹 مشکلات رایج (Troubleshooting)
+## 🧰 Tech Stack
 
-### تغییرات ماژول‌های هسته در برنامه‌ی وب دیده نمی‌شود
+| Component | Technology |
+|---|---|
+| Frontend | Angular 20, TypeScript, SCSS |
+| Visualization Core | TypeScript — Recorder / Framer / Renderer |
+| Project Structure | Monorepo |
+| Backend | Supabase |
+| Database | PostgreSQL via Supabase |
+| Authentication | Supabase Auth |
+| Document Output | LaTeX |
+| PDF Generation in Standalone Examples | `pdflatex` |
+| Icons | Solar Icons (`@solar-icons/angular`) |
+| Design | Figma |
+| Font | Vazirmatn |
 
-اگر پس از تغییر یکی از ماژول‌های `recorder`، `framer` یا `renderer` تغییرات در برنامه‌ی وب دیده نشد، ابتدا همان ماژول را دوباره build کنید.
+---
 
-در صورت ادامه‌ی مشکل، کش Angular را پاک کرده و برنامه را دوباره اجرا کنید:
+## 🩹 Troubleshooting
+
+### Changes to Core Modules Are Not Reflected in the Web Application
+
+If changes made to one of the `recorder`, `framer`, or `renderer` modules do not appear in the web application, first rebuild the modified module.
+
+If the problem persists, clear the Angular cache and restart the application:
 
 ```text
 examples/web-examples/.angular/cache
 ```
 
-### آیکون‌های Solar نصب نمی‌شوند
+### Solar Icons Fail to Install
 
-پکیج `@solar-icons/angular` باید در پوشه‌ی `examples/web-examples` نصب شده باشد.
+Make sure that the `@solar-icons/angular` package is installed in the `examples/web-examples` directory.
 
-### تولید PDF در `latex-examples` انجام نمی‌شود
+### PDF Generation Fails in `latex-examples`
 
-مطمئن شوید LaTeX روی سیستم نصب شده و دستور زیر در محیط خط فرمان قابل اجراست:
+Make sure that LaTeX is installed on your system and that the following command is available in your command-line environment:
 
 ```bash
 pdflatex --version
 ```
 
-همچنین اجرای نمونه‌ها باید از مسیر زیر انجام شود:
+Also, make sure that the examples are executed from the following directory:
 
 ```text
 examples/latex-examples/src
@@ -276,4 +274,4 @@ examples/latex-examples/src
 
 ---
 
-## 📄 مستندات پروژه
+## 📄 Project Documentation
