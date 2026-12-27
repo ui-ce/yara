@@ -1,5 +1,5 @@
-# Yara : Your Assistant for Reasoning and Analysis
-# یارا : دستیار استدلال و تحلیل در علوم رایانه
+# Yara : Assistant for Reasoning and Analysis
+# یارا : دستیار استدلال و تحلیل
 
 آدرس سامانه : [algovisualizer.pages.dev](http://algovisualizer.pages.dev)
  
