@@ -275,4 +275,12 @@ examples/latex-examples/src
 
 ---
 
-## 📄 مستندات پروژه
+## 📑 مستندات
+
+تمام مستندات در پوشه [`docs/`](./docs) قرار دارند:
+
+- **قراردادها (Contracts):**
+  - [قرارداد ضبط](./docs/contracts/recording.contract.md)
+  - [قرارداد پویانمایی](./docs/contracts/animation.contract.md)
+
+- **نمای کلی پروژه :** مستندات جامع پروژه.

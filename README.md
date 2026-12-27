@@ -274,4 +274,13 @@ examples/latex-examples/src
 
 ---
 
-## 📄 Project Documentation
+## 📑 Documentation
+
+All documentation is in the [`docs/`](./docs) folder:
+
+- **Contracts**:
+    - [Recording Contract](./docs/contracts/recording.contract.md)
+    - [Animation Contract](./docs/contracts/animation.contract.md)
+  
+
+- **Project Overview**: Full documentation of the framework.
