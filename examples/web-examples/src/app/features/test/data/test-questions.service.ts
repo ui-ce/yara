@@ -3,7 +3,7 @@ import { supabase } from '../../../core/services/supabase-client';
 import type { TestDifficulty, TestQuestion } from '../test.types';
 
 // Row shape in public.test_questions — see
-// docs/database/schema-questions.sql. snake_case columns map to the
+// docs/database/03_test_questions.sql. snake_case columns map to the
 // camelCase TestQuestion fields below.
 interface TestQuestionRow {
   id: string;

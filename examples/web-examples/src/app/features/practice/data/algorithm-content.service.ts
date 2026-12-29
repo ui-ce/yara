@@ -3,7 +3,7 @@ import { supabase } from '../../../core/services/supabase-client';
 import type { AlgorithmContent } from './algorithm-content.types';
 
 // Row shape in public.algorithm_content — see
-// docs/database/schema-content.sql. snake_case columns map to the
+// docs/database/04_algorithm_content.sql. snake_case columns map to the
 // camelCase AlgorithmContent fields below.
 interface AlgorithmContentRow {
   id: string;
@@ -21,7 +21,7 @@ interface AlgorithmContentRow {
   when_not_to_use: string[];
   applications: AlgorithmContent['applications'];
   implementations: AlgorithmContent['implementations'];
-  // Nullable — see schema-content-notes-pdf.sql; not every existing row
+  // Nullable — see 04_algorithm_content.sql; not every existing row
   // has one yet.
   notes_pdf_url: string | null;
 }
@@ -122,7 +122,7 @@ export class AlgorithmContentService {
   }
 
   // Upsert on (algorithm_id, language) — matches the unique constraint
-  // in schema-content.sql, so re-saving the same algorithm+language
+  // in 04_algorithm_content.sql, so re-saving the same algorithm+language
   // from the admin form or a re-run seed script replaces the row
   // instead of erroring or duplicating it.
   public async saveContent(input: AdminContentInput): Promise<{ success: boolean; error: string | null }> {
@@ -158,7 +158,7 @@ export class AlgorithmContentService {
   // ---- Notes PDF upload (admin panel only) ---------------------------
   //
   // Uploads to the public 'algorithm-notes' Storage bucket (see
-  // schema-content-notes-pdf.sql for the bucket + policy setup) and
+  // 04_algorithm_content.sql for the bucket + policy setup) and
   // returns its public URL, ready to be stored on the row's
   // notes_pdf_url column via saveContent. Uploading does NOT save the
   // row itself — the admin form still has to call saveContent

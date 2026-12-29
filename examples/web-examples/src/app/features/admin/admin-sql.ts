@@ -5,7 +5,7 @@ import { AlgoButton } from '../../design-system/button/button';
 import { supabase } from '../../core/services/supabase-client';
 
 // SQL console for /admin — runs SELECT-only queries through the
-// admin_run_sql RPC (see docs/database/schema-admin-sql.sql). That
+// admin_run_sql RPC (see docs/database/06_admin_sql_rpc.sql). That
 // function is the actual safety boundary (admin-only, SELECT-only,
 // runs with the caller's own RLS), not this component — this is just
 // a text box and a results table over it.

@@ -27,7 +27,7 @@ function emptyContent(): AlgorithmContent {
   };
 }
 
-// Admin panel for public.algorithm_content (see docs/database/schema-content.sql)
+// Admin panel for public.algorithm_content (see docs/database/04_algorithm_content.sql)
 // — the Learn/Practice/Compare prose (definition, intuition, pros/cons,
 // complexity, etc.) for each algorithm. Uses the same
 // AlgorithmContentService the app-start loader

@@ -99,7 +99,7 @@ export const TEST_QUESTION_BANK_FA: Record<
   };
 
 // Algorithms whose question bank is DB-backed (see
-// docs/database/schema-questions.sql and the admin panel at
+// docs/database/03_test_questions.sql and the admin panel at
 // /admin/questions) instead of the static *.data.ts files above. Add an
 // algorithm id here once its questions have been migrated in — the rest
 // of this file, and every page that reads it (Test, TestPlan, Practice's
@@ -119,7 +119,7 @@ export const DYNAMIC_ALGORITHM_IDS = ['dfs', 'dijkstra', 'bubble-sort', 'inserti
 // reads from, so isTestAvailable/getQuestionSet/buildLevelPlan/etc. stay
 // plain synchronous functions and nothing downstream (Test, TestPlan,
 // Practice, LevelCard) needs to change to handle a Promise or a loading
-// state. If a fetch fails or the table is empty (e.g. schema-questions.sql
+// state. If a fetch fails or the table is empty (e.g. 03_test_questions.sql
 // hasn't been run yet, or that algorithm has no rows in it yet), that
 // algorithm's static data is left exactly as it was — this can never
 // make a previously-working test disappear.

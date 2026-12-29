@@ -16,9 +16,9 @@ interface OptionDraft {
 // Admin panel for the Test feature's question bank — add/list/edit/
 // delete questions per algorithm without touching the static
 // *.data.ts files or redeploying. Backed by public.test_questions (see
-// docs/database/schema-questions.sql). Lives under /admin (see
+// docs/database/03_test_questions.sql). Lives under /admin (see
 // admin-shell.ts) — adminGuard on the parent route already restricts
-// this to accounts with user_metadata.is_admin === true.
+// this to accounts with app_metadata.is_admin or public.admin_users (public.is_admin()).
 //
 // Currently only DFS and Dijkstra are actually READ from the database
 // by the rest of the app (see DYNAMIC_ALGORITHM_IDS in

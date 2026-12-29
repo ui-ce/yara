@@ -3,7 +3,7 @@ import { ALGORITHM_CONTENT_FA } from './algorithm-content.registry.fa';
 import { AlgorithmContentService } from './algorithm-content.service';
 
 // Algorithms whose Learn/Practice content is DB-backed (see
-// docs/database/schema-content.sql) instead of the static
+// docs/database/04_algorithm_content.sql) instead of the static
 // *.content.ts / *.content.fa.ts files in this folder. Add an
 // algorithm id here once its content has been migrated in — every
 // page that reads ALGORITHM_CONTENT / ALGORITHM_CONTENT_FA (Learn,
@@ -33,7 +33,7 @@ export const DYNAMIC_CONTENT_ALGORITHM_IDS: string[] = [
 // database — mutating the same objects Learn/Practice/Compare already
 // import, so those files stay plain synchronous lookups and need no
 // changes. If a fetch fails or the table has no row yet for that
-// algorithm+language (e.g. schema-content.sql hasn't been run yet, or
+// algorithm+language (e.g. 04_algorithm_content.sql hasn't been run yet, or
 // it hasn't been seeded), that algorithm's static content is left
 // exactly as it was — this can never make a previously-working page
 // go blank.
